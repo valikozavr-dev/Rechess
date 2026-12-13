@@ -1,0 +1,34 @@
+<!doctype html>
+<!--
+Rechess — original concept and project by Valikozavr (2026).
+SPDX-License-Identifier: GPL-3.0-only
+Additional attribution terms under GPLv3 section 7(b): see ATTRIBUTION.md.
+Original project: https://rechess.valikozavr.chatgpt.site/
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15141b">
+<title>Rechess — Death is not defeat</title>
+<meta name="description" content="Шахматы с посмертным ходом и коронацией. Сыграйте с компьютером или вдвоём за одной доской, разберите партию и потренируйтесь.">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" type="image/svg+xml" href="./mark.svg">
+</head>
+<body>
+<header id="head"></header>
+<main id="app">
+<div id="stage">
+ <div id="top" class="player"></div>
+ <div id="playing"><div id="meter" hidden><div></div></div><div id="board" role="grid" aria-label="Шахматная доска"></div></div>
+ <div id="bottom" class="player"></div>
+</div>
+<aside id="panel"></aside>
+<section id="page" hidden></section>
+</main>
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+<input hidden type="file" id="upload" accept=".pgn,.rpgn,.json,.txt">
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

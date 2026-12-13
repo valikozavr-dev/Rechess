@@ -103,7 +103,10 @@ main:not(.tall) #stage{align-self:center}
 .sq.origin>.piece{opacity:.3}
 .vanish{position:absolute;inset:0;display:flex}
 .sq.last{box-shadow:inset 0 0 0 80px #ffee627d}
-.sq.pre{box-shadow:inset 0 0 0 80px #5cd8fc85}
+.sq.pre{box-shadow:inset 0 0 0 80px #ff4d257f}
+.preNums{position:absolute;right:2%;top:2%;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:100%;z-index:7}
+.preNum{font-size:clamp(.72rem,calc(var(--size)*.024),1rem);min-width:1.45em;line-height:1.45em;padding:0 .12em;background:#a32c15;color:white;border-radius:50%;box-shadow:0 0 0 1px #ffffffbf;cursor:pointer}
+#pairCode,#pairInput{background:var(--inner);color:var(--ink);font:inherit;font-size:.88rem;resize:vertical;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px}
 .sq.threat{background-image:radial-gradient(ellipse,#ff3434 4%,#f4475fbb 52%,transparent 75%)}
 .sq.selected{box-shadow:inset 0 0 0 80px #f8cd507f}
 .sq.possible:after{content:"";width:29%;aspect-ratio:1;border-radius:50%;background:#2c194954}
@@ -135,7 +138,14 @@ main:not(.tall) #stage{align-self:center}
 .colors,.levels{gap:8px}
 .colors .btn,.levels .btn{padding:7px 3px;flex:1;color:var(--dim);gap:6px}
 .colors .btn{font-size:.86rem;min-height:48px}
-.levels .btn{font-size:1rem;color:var(--ink)}
+.levels .btn{font-size:1rem;color:var(--ink);flex-direction:column;gap:3px;min-width:0}
+.levels .btn small{font-variant-numeric:tabular-nums;font-size:clamp(.72rem,.9vw,.84rem);color:inherit}
+.eloControl input[type="range"]{flex:1;min-width:0;accent-color:var(--primary)}
+.eloControl input[type="number"]{width:94px;font-variant-numeric:tabular-nums}
+.setup .label .btn.link{height:auto;min-height:0;color:var(--violet);font-size:.9rem}
+.eloNote{font-size:.81rem;line-height:1.3}
+.who .badge{white-space:nowrap}
+@media(max-width:440px){.who>div{font-size:.93rem;gap:5px}.who .badge{padding:3px 4px;font-size:.73rem}.person{gap:6px}.levels{gap:5px}}
 .btn.choice{border-color:var(--primary);background:var(--active);color:var(--violet);box-shadow:inset 0 0 0 .5px var(--primary)}
 .colors .piece,.split{width:26px;height:26px;flex-shrink:0}
 .colors .piece{filter:drop-shadow(0 0 .7px #ccc)}
@@ -330,8 +340,8 @@ article code,article a{overflow-wrap:anywhere}article code{color:var(--violet)}a
 <div id="toast" role="status"></div>
 <input hidden type="file" id="upload" accept=".pgn,.rpgn,.json,.txt">
 <script>
-const workerSource=URL.createObjectURL(new Blob(["\"use strict\";\nconst units=Object.create(null);\nunits[\"moves.mjs\"]=(()=>{\nconst P=1\nconst N=2\nconst B=3\nconst R=4\nconst Q=5\nconst K=6\nconst letters=' PNBRQK'\nconst files='abcdefgh'\nconst sq=i=>files[i&7]+(1+(i>>3))\nconst index=s=>/^[a-h][1-8]$/.test(s)?files.indexOf(s[0])+8*(s[1]-1):-1\nconst uci=m=>sq(m.a)+sq(m.b)+(m.p?letters[m.p].toLowerCase():'')\nconst white=c=>c===1\nconst color=s=>s===1?'Белые':'Чёрные'\nconst king=(p,s=p.s)=>p.b.indexOf(s*K)\nconst diag=[[1,1],[1,-1],[-1,1],[-1,-1]], orth=[[1,0],[0,1],[-1,0],[0,-1]], both=orth.concat(diag)\nconst steps=[[1,2],[2,1],[1,-2],[2,-1],[-1,-2],[-2,-1],[-1,2],[-2,1]]\nfunction path(i,dx,dy,once){\n const a=[]\n for(let x=(i&7)+dx,y=(i>>3)+dy;x>=0&&y>=0&&x<8&&y<8;x+=dx,y+=dy){a.push(x+8*y);if(once)break}\n return a\n}\nconst rays=Array.from({length:64},(_,i)=>[[],[],steps.map(d=>path(i,...d,true)),diag.map(d=>path(i,...d)),orth.map(d=>path(i,...d)),both.map(d=>path(i,...d)),both.map(d=>path(i,...d,true))])\nfunction attacked(p,j,s){\n if(j<0)return false\n const b=p.b\n for(const line of rays[j][N])if(b[line[0]]===s*N)return true\n for(let d=0;d<8;d++){\n  const line=rays[j][Q][d]\n  for(let n=0;n<line.length;n++){\n   const v=b[line[n]]*s\n   if(!v)continue\n   if(v===Q||v===(d<4?R:B)||(!n&&(v===K||v===P&&d>=4&&((line[n]>>3)+s===(j>>3)))))return true\n   break\n  }\n }\n return false\n}\nconst threat=(p,s=p.s)=>attacked(p,king(p,s),-s)\nconst captured=(p,m)=>p.b[m.e??m.b]\nfunction moves(p,from=-1){\n const out=[],{b,s,c,ep}=p\n for(let a=from<0?0:from;a<(from<0?64:from+1);a++){\n  const t=b[a]*s\n  if(t<=0)continue\n  if(t===P){\n   const push=(j,e)=>{\n    if(j<8||j>55){for(let u=Q;u>=N;u--)out.push({a,b:j,p:u});if(king(p)<0)out.push({a,b:j,p:K})}\n    else out.push({a,b:j,e})\n   }\n   const f=a+s*8\n   if(b[f]===0){\n    push(f)\n    if((a>>3)===(s>0?1:6)&&!b[f+s*8])push(f+s*8)\n   }\n   for(let x=-1;x<=1;x+=2){\n    if((a&7)+x<0||(a&7)+x>7)continue\n    const j=f+x\n    if(b[j]*s<0)push(j)\n    else if(j===ep&&b[j]===0&&b[a+x]===-s*P)push(j,a+x)\n   }\n  }else{\n   for(const line of rays[a][t])for(const j of line){\n    if(b[j]*s>0)break\n    out.push({a,b:j})\n    if(b[j])break\n   }\n   if(t===K&&a===(s>0?4:60)){\n    if(c.includes(s>0?'K':'k')&&b[a+3]===s*R&&!b[a+1]&&!b[a+2])out.push({a,b:a+2,r:a+3})\n    if(c.includes(s>0?'Q':'q')&&b[a-4]===s*R&&!b[a-1]&&!b[a-2]&&!b[a-3])out.push({a,b:a-2,r:a-4})\n   }\n  }\n }\n return out\n}\nconst findMove=(p,t)=>moves(p,index(t.slice(0,2))).find(m=>uci(m)===t.toLowerCase())\nconst corners={0:'Q',7:'K',56:'q',63:'k'}\nfunction moveBoard(pos,m){\n const {s,ep}=pos,b=pos.b.slice(),v=b[m.a],taken=captured(pos,m)\n let c=pos.c\n if(c){\n  if(Math.abs(v)===K)c=c.replace(s>0?/[KQ]/g:/[kq]/g,'')\n  if(Math.abs(taken)===K)c=c.replace(s<0?/[KQ]/g:/[kq]/g,'')\n  if(corners[m.a])c=c.replace(corners[m.a],'')\n  if(corners[m.b])c=c.replace(corners[m.b],'')\n }\n b[m.a]=0;b[m.b]=m.p?s*m.p:v\n if(m.e!=null)b[m.e]=0\n if(m.r!=null){b[m.r]=0;b[(m.a+m.b)/2]=s*R}\n const pawn=v===s*P\n return {b,s:-s,c,ep:pawn&&Math.abs(m.a-m.b)===16?(m.a+m.b)/2:-1,h:pawn||taken?0:pos.h+1,f:pos.f+(s<0?1:0)}\n}\n\nreturn {P,N,B,R,Q,K,letters,files,sq,index,uci,white,color,king,rays,attacked,threat,captured,moves,findMove,corners,moveBoard}\n})();\nunits[\"core.mjs\"]=(()=>{\nconst {P,R,K,files,letters,sq,index,king,moves,threat,moveBoard,uci,captured,findMove,corners}=units[\"moves.mjs\"];\nconst START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'\nconst reasons={mutual:'Взяты оба короля',repeat:'Троекратное повторение',fifty:'Правило 50 ходов',timeout:'Время истекло',resign:'Сдача партии',agreement:'Ничья по соглашению',failed:'Посмертный ход без угрозы',empty:'Нет посмертных ходов'}\nconst result=w=>w===0?'1/2-1/2':w===1?'1-0':w===-1?'0-1':'*'\nconst phase=p=>king(p,1)<0?king(p,-1)<0?'both':'w':king(p,-1)<0?'b':'-'\nfunction validRights(p){\n return [...'KQkq'].filter((l,n)=>p.c.includes(l)&&p.b[n<2?4:60]===(n<2?K:-K)&&p.b[[7,0,63,56][n]]===(n<2?R:-R)).join('')\n}\nfunction fen(p,ext=true){\n const rows=[]\n for(let r=7;r>=0;r--)rows.push(p.b.slice(r*8,r*8+8).map(x=>x>0?letters[x]:x<0?letters[-x].toLowerCase():'1').join('').replace(/1+/g,m=>m.length))\n return [rows.join('/'),p.s===1?'w':'b',p.c||'-',p.ep<0?'-':sq(p.ep),p.h,p.f].join(' ')+(ext?' al='+phase(p):'')\n}\nfunction parse(str=START,loose=false){\n const [board,turn='w',cr='-',ep='-',half='0',full='1',extra,...rest]=str.trim().split(/\\s+/)\n const rows=board.split('/').reverse()\n const fail=t=>{throw Error(t||'Проверьте запись FEN')}\n if(rows.length!==8||!/^[wb]$/.test(turn)||!/^(-|K?Q?k?q?)$/.test(cr)||!/^\\d{1,6}$/.test(half)||!/^\\d{1,6}$/.test(full)||+full<1||rest.length)fail()\n const p={b:[],s:turn==='w'?1:-1,c:cr==='-'?'':cr,ep:index(ep),h:+half,f:+full}\n for(const row of rows){\n  const start=p.b.length\n  if(!/^[1-8pnbrqkPNBRQK]+$/.test(row))fail()\n  for(const c of row)if(+c)p.b.push(...Array(+c).fill(0));else p.b.push(letters.indexOf(c.toUpperCase())*(c===c.toLowerCase()?-1:1))\n  if(p.b.length-start!==8)fail()\n }\n if(extra&&extra!=='al='+phase(p))fail('Фаза не соответствует королям на доске')\n for(const s of [-1,1])if(p.b.filter(v=>v===K*s).length>1)fail('У стороны может быть только один король')\n if(!loose&&p.b.some((v,j)=>Math.abs(v)===P&&(j<8||j>55)))fail('На крайней горизонтали пешка должна превратиться')\n if(ep!=='-'&&(p.ep<0||(p.ep>>3)!==(p.s>0?5:2)||p.b[p.ep]||p.b[p.ep-8*p.s]!==-p.s||p.b[p.ep+8*p.s]))fail('Проверьте поле взятия на проходе')\n p.c=validRights(p)\n return p\n}\nfunction effectiveEP(p){\n if(p.ep<0)return -1\n const i=p.ep-8*p.s\n return ((i&7)>0&&p.b[i-1]===p.s||(i&7)<7&&p.b[i+1]===p.s)?p.ep:-1\n}\nconst key=p=>String.fromCharCode(...p.b,p.s,effectiveEP(p))+p.c\nfunction adjudicate(p,previous=null,count=1,available){\n const royal=king(p)>=0,other=king(p,-p.s)>=0\n if(!royal&&!other)return {w:0,why:'mutual'}\n if(!other&&previous&&king(previous)<0&&!threat(p))return {w:p.s,why:'failed'}\n if(!royal&&!(available??moves(p)).length)return {w:-p.s,why:'empty'}\n if(count>=3)return {w:0,why:'repeat'}\n if(p.h>=100)return {w:0,why:'fifty'}\n return null\n}\nfunction san(p,m,next=moveBoard(p,m)){\n if(m.r!=null)return (m.b>m.a?'O-O':'O-O-O')+(threat(next)?'+':'')\n const t=Math.abs(p.b[m.a]),take=captured(p,m)\n let name=t===P?take?files[m.a&7]:'':letters[t]\n if(t!==P&&t!==K){\n  const same=moves(p).filter(u=>u.b===m.b&&u.a!==m.a&&p.b[u.a]===p.b[m.a])\n  if(same.length)name+=!same.some(u=>(u.a&7)===(m.a&7))?sq(m.a)[0]:!same.some(u=>(u.a>>3)===(m.a>>3))?sq(m.a)[1]:sq(m.a)\n }\n return name+(take?'x':'')+sq(m.b)+(m.p?'='+letters[m.p]:'')+(threat(next)?'+':'')\n}\nconst seed=p=>({p,code:'',tags:[],key:key(p),end:adjudicate(p)})\nfunction advance(hist,m){\n const prev=hist.at(-1)\n if(prev.end)throw Error('Партия завершена')\n const q=prev.p,move=findMove(q,typeof m==='string'?m:uci(m))\n if(!move)throw Error('Недопустимый ход '+(typeof m==='string'?m:uci(m)))\n const p=moveBoard(q,move),k=key(p),tags=[],take=captured(q,move)\n const end=adjudicate(p,q,1+hist.reduce((v,x)=>v+Number(x.key===k),0))\n if(move.p===K)tags.push('Rebirth')\n if(!end&&threat(q)&&threat(p)&&king(q)>=0)tags.push('Countermate')\n if(king(q)<0&&threat(p)&&move.p!==K)tags.push('Afterlife')\n if(end?.why==='mutual')tags.push('Mutual Death')\n if(end?.why==='repeat'&&phase(p)!=='-'&&hist.slice(hist.findIndex(x=>x.key===k)+1).concat({tags}).filter(x=>x.tags.includes('Afterlife')).length>=2)tags.push('Perpetual')\n return {p,key:k,m:move,code:uci(move),name:san(q,move,p),take,tags,end}\n}\nfunction replay(initial,steps=[]){\n const h=[seed(parse(initial))]\n for(const t of steps)h.push(advance(h,t))\n return h\n}\nconst sideIndex=s=>s===1?0:1\nfunction clockAt(clock,s,now=Date.now()){\n const t=clock.left.slice()\n if(clock.start&&clock.base)t[sideIndex(s)]=Math.max(0,t[sideIndex(s)]-Math.max(0,now-clock.start))\n return t\n}\nfunction tickMove(c,s,now=Date.now()){\n const left=clockAt(c,s,now)\n if(!c.base||left[sideIndex(s)]<=0)return {...c,left,start:0}\n left[sideIndex(s)]+=c.inc*1000\n return {...c,left,start:now}\n}\n\nreturn {START,reasons,result,phase,validRights,fen,parse,effectiveEP,key,adjudicate,san,seed,advance,replay,sideIndex,clockAt,tickMove}\n})();\nunits[\"evaluate.mjs\"]=(()=>{\nconst {P,N,B,R,Q,K,threat,king,rays}=units[\"moves.mjs\"];\nconst values=[0,100,310,330,505,935,0]\n// We store a signed material and square table in 13 consecutive blocks of 64 i32.\n// The kernel evaluates sum(table[(board[i]+6)*64+i]); board bytes start at 0.\nconst table=new Int32Array(13*64)\nfor(let t=-6;t<=6;t++)for(let i=0;i<64;i++){\n const y=t>0?i>>3:7-(i>>3),x=i&7,d=Math.abs(3.5-x)+Math.abs(3.5-y)\n const bonus=[0,y*7+Math.round(10*(4-d)),Math.round(35-13*d),Math.round(22-6*d),y===6?23:y*2,Math.round(5-2*d),y===0&&[1,2,6].includes(x)?32:-y*8][Math.abs(t)]\n table[(t+6)*64+i]=Math.sign(t)*(values[Math.abs(t)]+bonus)\n}\nlet kernel,buf\ntry{\n // (module (memory (export \"mem\") 1) (func (export \"eval\") (result i32) (local i32 i32) ...))\n const code=[1,2,127,3,64,32,1,32,0,44,0,0,65,6,106,65,6,116,32,0,106,65,2,116,40,2,64,106,33,1,32,0,65,1,106,34,0,65,192,0,73,13,0,11,32,1,11]\n const wasm=new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,5,3,1,0,1,7,14,2,3,109,101,109,2,0,4,101,118,97,108,0,0,10,code.length+2,1,code.length,...code])\n const exp=new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports\n buf=new Int8Array(exp.mem.buffer,0,64);new Int32Array(exp.mem.buffer,64,table.length).set(table)\n kernel=exp.eval\n}catch{}\nconst hasWasm=!!kernel\nfunction material(b,js=false){\n if(kernel&&!js){buf.set(b);return kernel()}\n let v=0;for(let i=0;i<64;i++)v+=table[(b[i]+6)*64+i];return v\n}\nfunction evaluate(p){\n let n=material(p.b),mob=0\n const b=p.b\n for(let i=0;i<64;i++){\n  const t=Math.abs(b[i]);if(!t)continue\n  const s=Math.sign(b[i])\n  if(t===P){\n   let pass=true,stack=false\n   for(let j=i+8*s;j>=0&&j<64;j+=8*s){\n    if(b[j]===s)stack=true\n    if(b[j]===-s||((j&7)>0&&b[j-1]===-s)||((j&7)<7&&b[j+1]===-s))pass=false\n   }\n   const y=s>0?i>>3:7-(i>>3)\n   if(pass)n+=s*[0,5,10,24,44,90,180,0][y]\n   if(stack)n-=s*17\n   if(y===6&&king(p,s)<0&&!b[i+s*8])n+=260*s\n  }else if(t!==K){\n   for(const line of rays[i][t])for(const j of line){if(s*b[j]<=0)mob+=s;if(b[j])break}\n  }\n }\n for(const s of [1,-1]){\n  if(king(p,s)<0)n-=s*465\n  else if(threat(p,s))n-=s*(s===p.s?58:290)\n }\n return (n+mob*3)*p.s\n}\n\nreturn {values,hasWasm,material,evaluate}\n})();\nunits[\"engine.mjs\"]=(()=>{\nconst {moves,moveBoard,king,threat,captured,uci,findMove,K}=units[\"moves.mjs\"];\nconst {adjudicate,key,san}=units[\"core.mjs\"];\nconst {evaluate,values,hasWasm}=units[\"evaluate.mjs\"];\nconst WIN=30000\nconst levels=[\n null,{depth:1,time:100,noise:205},{depth:2,time:240,noise:80},{depth:3,time:500,noise:30},{depth:5,time:1100,noise:9},{depth:12,time:3500,noise:0}]\nconst val=t=>t===K?20000:values[t]\nconst salt=(()=>{let seed=894574;return Array.from({length:68*16},()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0})})()\nfunction hash(k){\n let h=0\n for(let i=0;i<64;i++)h^=salt[i*16+((k.charCodeAt(i)+6)&15)]\n for(let i=64;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619)\n return h>>>0\n}\nfunction priority(p,m){\n return val(Math.abs(captured(p,m)))*15-(captured(p,m)?val(Math.abs(p.b[m.a]))*.1:0)+(m.p?m.p===K?20000:val(m.p):0)+(m.r!=null?130:0)\n}\nfunction search(p,opts={},report=null){\n const start=performance.now(),ms=opts.time??500,depth=opts.depth||3,deadline=start+ms\n const prior=opts.keys||[key(p)],counts=new Map()\n let memory=0\n for(const k of prior){counts.set(k,(counts.get(k)||0)+1);memory=(memory+hash(k))>>>0}\n const limit=Math.floor((opts.hash||2)*1048576/512),cache=new Map()\n let nodes=0,iteration=1,results=[],reached=0,cut=Symbol()\n const root=moves(p).filter((_,i)=>i%(opts.parts||1)===(opts.part||0))\n const endScore=(e,s,n)=>e.w?e.w*s*(WIN-n):0\n const end=adjudicate(p,null,counts.get(key(p)),opts.parts>1?undefined:root)\n if(end||!root.length)return {lines:[],nodes:0,depth:0,ms:0,score:end?endScore(end,p.s,0):null,wasm:hasWasm}\n function descend(q,m,d,alpha,beta,n,extra,mem){\n  const r=moveBoard(q,m),k=key(r),count=(counts.get(k)||0)+1,e=adjudicate(r,q,count)\n  nodes++\n  if(iteration>1&&!(nodes&127)&&performance.now()>=deadline)throw cut\n  if(e)return {score:-endScore(e,r.s,n)||0,pv:[m],terminal:e.why}\n  counts.set(k,count)\n  const v=visit(r,d,-beta,-alpha,n,extra,k,mem)\n  if(count===1)counts.delete(k);else counts.set(k,count-1)\n  return {score:-v.score||0,pv:[m,...v.pv],terminal:v.terminal}\n }\n function visit(q,d,alpha,beta,n,extra,k,mem){\n  const absent=king(q)<0\n  let best={score:-40000,pv:[]},list,tk,nextMem=mem\n  if(d<=0){\n   if(!absent)best={score:evaluate(q),pv:[]}\n   if(extra<=0&&!absent)return best\n   const danger=threat(q,-q.s)\n   if(!absent&&!danger&&best.score>=beta)return best\n   if(!absent)alpha=Math.max(alpha,best.score)\n   list=moves(q)\n   if(!absent)list=list.filter(m=>m.p||Math.abs(captured(q,m))===K||extra>1&&captured(q,m))\n   if(!list.length)return best\n  }else{\n   tk=k+':'+q.h+':'+mem+':'+d\n   const hit=cache.get(tk);if(hit)return hit\n   nextMem=q.h===0?hash(k):(mem+hash(k))>>>0\n   list=moves(q)\n   if(!list.length)return {score:evaluate(q),pv:[]}\n  }\n  let low=alpha\n  for(const m of list)m.o=priority(q,m)\n  list.sort((a,b)=>b.o-a.o)\n  for(const m of list){\n   const v=descend(q,m,d-1,alpha,beta,n+1,extra-(d<=0),nextMem)\n   if(v.score>best.score)best=v\n   if(best.score>alpha)alpha=best.score\n   if(alpha>=beta)break\n  }\n  if(tk&&best.score>low&&best.score<beta&&cache.size<limit)cache.set(tk,best)\n  return best\n }\n function pack(){return {lines:results,depth:reached,nodes,ms:Math.round((performance.now()-start)*10)/10,wasm:hasWasm}}\n let order=root.slice().sort((a,b)=>priority(p,b)-priority(p,a))\n for(;iteration<=depth;iteration++){\n  cache.clear()\n  try{\n   const done=[]\n   for(const m of order){\n    const v=descend(p,m,iteration-1,-40000,40000,1,iteration===1?1:2,memory)\n    done.push({...v,code:uci(m)})\n   }\n   results=done.sort((a,b)=>b.score-a.score)\n   reached=iteration;order=results.map(v=>v.pv[0])\n   if(report)report(pack())\n   if(performance.now()>=deadline||Math.abs(results[0].score)>=WIN-iteration&&iteration>=2&&!opts.full)break\n  }catch(e){if(e!==cut)throw e;break}\n }\n return pack()\n}\nfunction botMove(r,level,random=Math.random){\n const a=r.lines,noise=levels[level].noise\n if(!a.length)return null\n if(!noise||a[0].score>29000||a.length===1)return a[0]\n const w=a.map(v=>Math.exp(Math.max(-100,(v.score-a[0].score)/noise)))\n let x=random()*w.reduce((a,b)=>a+b,0)\n return a.find((_,i)=>(x-=w[i])<=0)||a[0]\n}\nfunction lineText(p,line){\n let q=p,text=[]\n for(let m of line.pv){text.push(san(q,m));q=moveBoard(q,m)}\n return {code:line.code,text:text.join(' '),score:line.score*p.s}\n}\n\nreturn {WIN,levels,search,botMove,lineText}\n})();\nunits[\"worker.mjs\"]=(()=>{\nconst {search}=units[\"engine.mjs\"];\nself.onmessage=({data:{p,opts}})=>{\n const result=search(p,opts,x=>postMessage({x}))\n postMessage({result})\n}\n\nreturn {}\n})();\n"],{type:"text/javascript"}));
-const guide="<h1>Правила и разбор партий</h1>\n<p>Rechess работает в браузере. Настройки хранятся в localStorage, партии и разборы в IndexedDB. Устройства и браузеры не обмениваются ими. В разделе «История» можно скачать всю историю в JSON или выбранную партию в R-PGN. Скачайте копию перед очисткой браузера. В режиме инкогнито записи могут исчезнуть при закрытии окна.</p>\n<h2>Правила игры</h2>\n<p>Фигуры ходят как в обычных шахматах. Можно подставить короля, выйти из связки, поставить королей рядом или взять одного другим. Шах предупреждает об атаке. Мат, пат и недостаток материала не завершают партию. Рокировка проходит через атакованные поля, если король и нужная ладья ещё не ходили, стоят на исходных местах, а между ними пусто.</p>\n<p>После взятия короля сделайте посмертный ход. Если нечем ходить, партия проиграна. Иначе возможны такие исходы.</p>\n<ul><li>Оба короля отсутствуют после завершения хода. Фиксируется ничья.</li><li>Пешка превратилась в короля. Игрок вернулся к обычной игре. Если при этом пешка забрала чужого короля, посмертный ход переходит к сопернику.</li><li>Своего короля по-прежнему нет, но чужой теперь под ударом. Можно продолжать, повторяя угрозу после каждого своего хода.</li><li>Если своего короля нет и чужой не атакован, сделавший ход проигрывает.</li></ul>\n<p>Например, в позиции <code>1k6/P7/8/8/8/8/7p/8 w - - 0 1 al=w</code> белые могут сыграть <code>axb8=K</code>. У чёрных есть ответ <code>h1=K</code>. Если бы белые выбрали ферзя, оба короля исчезли бы с доски. Коронация не возвращает права на рокировку.</p>\n<p>Третье появление позиции при той же очереди хода, правах рокировки и доступном взятии на проходе означает ничью. Такое же правило действует после 100 полуходов без хода пешкой и без взятия. Вдвоём можно согласиться на ничью. Сдача и истечение времени означают поражение. В составной позиции, где при живом короле все фигуры физически заблокированы, автоматический результат не назначается. Если поля всего лишь атакованы, король может на них ходить.</p>\n<h2>Как играть и сохранять</h2>\n<p>Выберите соперника, время, цвет и позицию. Для игры белыми из стандартной позиции можно сразу сделать ход. Первый ход запускает игру с текущими параметрами. Кнопка «Играть» запускает часы до первого хода. Если открыт другой раздел Rechess, партия приостанавливается. Смена вкладки не останавливает часы. При закрытии приложения оно пытается сохранить оставшееся время. После сбоя доступна последняя запись.</p>\n<p>Во время хода бота выберите собственную фигуру и предварительный ход. Он выполнится, если останется допустимым. Нажмите Esc или правую кнопку, чтобы отменить его. Правая кнопка отмечает клетки и рисует стрелки. Клавиша F меняет ориентацию. Стрелки клавиатуры листают запись. Варианты разбора не меняют оригинал.</p>\n<h2>Движок</h2>\n<p>Собственный генератор ходов обслуживает игру и поиск. У стандартного Stockfish правила легальности связаны с неприкосновенностью короля. Fairy-Stockfish умеет настраивать исход при потере типа фигуры, превращения и обычного короля без королевского статуса. Готового условия «продолжать без короля, пока после каждого своего хода есть угроза» в рассмотренных параметрах нет. Изменение генерации, терминальных условий и оценочной функции потребовало бы сопровождать отдельную сборку. Поэтому движок написан специально для Rechess.</p>\n<p>Алгоритм Negamax использует альфа-бета отсечения, итеративное углубление, сортировку ходов, таблицу транспозиций с учётом истории повторений и ограниченный тактический досчёт. Прежде чем оценить потерю короля, движок проверяет посмертные ответы. Он учитывает подвижность, проходные и сдвоенные пешки, расположение фигур, угрозы и перспективу коронации. Оценка показывается за белых. Единица примерно равна пешке. Результат 1–0 или 0–1 на линии означает найденную развязку. Конечная глубина ограничивает достоверность прогноза.</p>\n<p>Поиск выполняют от одного до четырёх Web Workers в зависимости от устройства и настройки. Каждый рассчитывает часть начальных ходов, затем берётся общая завершённая глубина. Таблица материала и полей считается WebAssembly с резервным вариантом на JS. Лимит кеша приблизительный и относится к таблицам, не ко всей памяти вкладки. Первую итерацию движок заканчивает даже при очень малом лимите времени. Кнопка остановки завершает рабочие потоки. Для медленного устройства попробуйте один поток, 2 МБ кеша и 150–300 мс.</p>\n<p>Для уровней 1–5 пределы глубины составляют 1, 2, 3, 5 и 12 полуходов, времени 100, 240, 500, 1100 и 3500 мс. Общие настройки могут снизить пределы. У младших уровней вероятность выбора одного из рассчитанных вариантов пропорциональна <code>exp((v − vₘₐₓ) / T)</code> с T соответственно 205, 80, 30 и 9 в сотых пешки. Старший выбирает максимум. Найденный выигрыш имеет приоритет на всех уровнях.</p>\n<h2>Методика оценки</h2>\n<p>Это экспериментальная шкала Rechess. Быстрый разбор использует до 3 полуходов и 180 мс на позицию. Для глубокого действуют пределы в настройках. Все варианты одного решения сопоставляются на общей глубине. На графике белая область растёт вместе с преимуществом белых. Точка графика открывает позицию после выбранного хода. В списке указаны варианты из позиции перед этим ходом. Выберите линию для её розыгрыша. Стрелки на доске относятся к показанной позиции.</p>\n<p>Для калибровки разыграны 200 партий ботов с фиксированным начальным числом генератора 233. В 192 партиях результат определён до лимита 240 полуходов. Из них 47 выиграли белые, 37 чёрные, 108 завершились вничью. Ещё восемь исключены. При подборе коэффициентов логистической регрессии использованы 16 826 позиций без уже обнаруженного форсированного выигрыша, включая 457 с одним королём. Тестовый корпус смешивает обычный старт и постановочные позиции. Глубина самоигры равна одному полуходу с тактическим досчётом. Выборка смещена, прогноз на партиях людей отдельно не проверялся.</p>\n<p>Пусть x — оценка в пешках за сделавшую ход сторону в пределах от −12 до 12, A равно 1 в посмертной фазе и 0 в обычной. Для обоих вариантов используется фаза перед ходом. При <code>σ(z) = 1 / (1 + exp(−z))</code> получаем</p>\n<p><code>D = σ(2.15302 − 0.14520 |x| − 2.15991 A)</code><br><code>W = (1 − D) σ(0.18423 x)</code><br><code>E = W + 0.5 D</code></p>\n<p>D оценивает долю ничьих, W долю побед. Для рассчитанной конечной линии используются её результат и значения E, равные 1, 0.5 или 0. Потеря L равна положительной части разности E лучшего и сыгранного варианта. Точность хода равна <code>100 exp(−L / 0.058)</code>. Масштаб округлён по 99-му процентилю ненулевых потерь в самоигре. Процент за партию — среднее по ходам данной стороны. Точность не равна вероятности победы. При отсутствии ходов выводится прочерк.</p>\n<p>Обычные пороги потери близки к медиане, 75-му и 90-му процентилям, а граница грубой ошибки выбрана между 95-м и 99-м. Приоритет имеют специальные случаи.</p>\n<ul><li>Brilliant (!!) требует лучшего продолжения с найденным выигрышем, принятой материальной жертвой минимум в две пешки или подтверждённой жертвой короля, минимум трёх полуходов в линии, четырёх возможных ходов, не более двух близких вариантов и отрыва свыше 0.015.</li><li>Great (!) отмечает единственный сильный ход, избегающий рассчитанного поражения, или такой ход в сложной позиции с неотрицательной оценкой и отрывом от 0.055. Близкими считаются варианты с потерей менее 0.006. Если ход вообще единственный, Great не назначается.</li><li>Best соответствует максимальной оценке. Missed Win означает потерю найденного выигрыша. Далее Excellent при L &lt; 0.002, Good при L &lt; 0.006, Inaccuracy при L &lt; 0.014, Mistake при L &lt; 0.035 и Blunder при большей или равной потере.</li><li>Book зарезервирована до появления проверенной базы Rechess. Классификатор не воспроизводит закрытые алгоритмы других сервисов.</li></ul>\n<p>Отдельные метки обозначают коронацию (Rebirth), встречную угрозу (Countermate), продолжение посмертных угроз (Afterlife), жертву короля с найденной компенсацией (King Sacrifice), повторение с продолжительными угрозами (Perpetual) и отсутствие обоих королей (Mutual Death).</p>\n<h2>Файлы и запуск</h2>\n<p>R-FEN добавляет к шести полям FEN поле <code>al=-</code> для двух королей, <code>al=w</code> или <code>al=b</code> для отсутствующей стороны, <code>al=both</code> для завершённой позиции. При обычном FEN фаза вычисляется по фигурам. В редакторе разрешены промежуточные расстановки. Для старта нужен хотя бы один король.</p>\n<p>Формат R-PGN содержит Variant, FEN, TimeControl в секундах, Mode, Player, Level, Result и Termination. Ходы представлены в SAN с информационным плюсом. В комментарии <code>[%uci a7b8k]</code> записаны точные клетки и превращение, а <code>[%event Rebirth]</code> обозначает событие. Последний блок <code>[%rechess …]</code> содержит метаданные, отметки часов и результаты разбора в Base64 от URI-кодированного JSON. Для воспроизведения нужны комментарии и этот блок. Обычный PGN сторонних программ не импортируется. Резервная копия — JSON с полями version и games. При импорте проверяется последовательность ходов.</p>\n<p>Из исходного проекта запустите <code>node serve.mjs</code> в Node.js 22 или новее, затем откройте <code>http://127.0.0.1:4173/</code>. Либо раздайте каталог dist любым статическим HTTPS-хостингом с поддержкой JavaScript-модулей. Зависимостей для установки нет. Проверка выполняется командой <code>node --test tests/rules.mjs tests/engine.mjs</code>, калибровка командой <code>node tests/calibrate.mjs</code>. При наличии поддержки Service Worker опубликованная версия пытается сохранить локальную копию ресурсов. Запуск без подключения зависит от браузера и ограничений хостинга.</p>\n<h2>Источники и права</h2>\n<p>Игровое ядро, поиск и классификатор написаны для Rechess. Фигуры «Классика» и «Геометрия», оформление, аватары и значки нарисованы программно для проекта. Звук синтезируется через Web Audio. В поставке нет кода Stockfish, сторонних наборов фигур или звуковых записей. Внешние ссылки нужны только для чтения.</p>\n<ul>\n<li><a href=\"https://github.com/official-stockfish/Stockfish/blob/master/src/position.cpp\">Stockfish, проверка позиции</a> и <a href=\"https://github.com/official-stockfish/Stockfish/blob/master/src/movegen.cpp\">генерация ходов</a> (GPL-3.0).</li>\n<li><a href=\"https://fairy-stockfish.github.io/custom-variants/\">Fairy-Stockfish, описание конфигурации</a>, <a href=\"https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/src/variants.ini\">variants.ini</a> и <a href=\"https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/src/variant.cpp\">исходные варианты</a> (GPL-3.0).</li>\n<li><a href=\"https://github.com/niklasf/chessops\">chessops</a> и <a href=\"https://python-chess.readthedocs.io/en/stable/_modules/chess.html\">python-chess</a>, реализация вариантов и окончаний партий.</li>\n<li><a href=\"https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc\">Chess.com, категории качества хода</a>, <a href=\"https://lichess.org/page/accuracy\">Lichess, расчёт точности</a>.</li>\n<li><a href=\"https://github.com/lichess-org/lila/blob/master/COPYING.md\">Лицензии графики Lichess</a>. Изучены Cburnett и Merida (GPLv2+), Chessnut (Apache 2.0), RhosGFX (CC0).</li>\n</ul>";
+const workerSource=URL.createObjectURL(new Blob(["\"use strict\";\nconst units=Object.create(null);\nunits[\"moves.mjs\"]=(()=>{\nconst P=1\nconst N=2\nconst B=3\nconst R=4\nconst Q=5\nconst K=6\nconst letters=' PNBRQK'\nconst files='abcdefgh'\nconst sq=i=>files[i&7]+(1+(i>>3))\nconst index=s=>/^[a-h][1-8]$/.test(s)?files.indexOf(s[0])+8*(s[1]-1):-1\nconst uci=m=>sq(m.a)+sq(m.b)+(m.p?letters[m.p].toLowerCase():'')\nconst white=c=>c===1\nconst color=s=>s===1?'Белые':'Чёрные'\nconst king=(p,s=p.s)=>p.b.indexOf(s*K)\nconst diag=[[1,1],[1,-1],[-1,1],[-1,-1]], orth=[[1,0],[0,1],[-1,0],[0,-1]], both=orth.concat(diag)\nconst steps=[[1,2],[2,1],[1,-2],[2,-1],[-1,-2],[-2,-1],[-1,2],[-2,1]]\nfunction path(i,dx,dy,once){\n const a=[]\n for(let x=(i&7)+dx,y=(i>>3)+dy;x>=0&&y>=0&&x<8&&y<8;x+=dx,y+=dy){a.push(x+8*y);if(once)break}\n return a\n}\nconst rays=Array.from({length:64},(_,i)=>[[],[],steps.map(d=>path(i,...d,true)),diag.map(d=>path(i,...d)),orth.map(d=>path(i,...d)),both.map(d=>path(i,...d)),both.map(d=>path(i,...d,true))])\nfunction attacked(p,j,s){\n if(j<0)return false\n const b=p.b\n for(const line of rays[j][N])if(b[line[0]]===s*N)return true\n for(let d=0;d<8;d++){\n  const line=rays[j][Q][d]\n  for(let n=0;n<line.length;n++){\n   const v=b[line[n]]*s\n   if(!v)continue\n   if(v===Q||v===(d<4?R:B)||(!n&&(v===K||v===P&&d>=4&&((line[n]>>3)+s===(j>>3)))))return true\n   break\n  }\n }\n return false\n}\nconst threat=(p,s=p.s)=>attacked(p,king(p,s),-s)\nconst captured=(p,m)=>p.b[m.e??m.b]\nfunction moves(p,from=-1,tactical=false){\n const out=[],{b,s,c,ep}=p\n for(let a=from<0?0:from;a<(from<0?64:from+1);a++){\n  const t=b[a]*s\n  if(t<=0)continue\n  if(t===P){\n   const push=(j,e)=>{\n    if(j<8||j>55){for(let u=Q;u>=N;u--)out.push({a,b:j,p:u});if(king(p)<0)out.push({a,b:j,p:K})}\n    else out.push({a,b:j,e})\n   }\n   const f=a+s*8\n   if(b[f]===0&&(!tactical||f<8||f>=56)){\n    push(f)\n    if((a>>3)===(s>0?1:6)&&!b[f+s*8])push(f+s*8)\n   }\n   for(let x=-1;x<=1;x+=2){\n    if((a&7)+x<0||(a&7)+x>7)continue\n    const j=f+x\n    if(b[j]*s<0)push(j)\n    else if(j===ep&&b[j]===0&&b[a+x]===-s*P)push(j,a+x)\n   }\n  }else{\n   for(const line of rays[a][t])for(const j of line){\n    if(b[j]*s>0)break\n    if(!tactical||b[j])out.push({a,b:j})\n    if(b[j])break\n   }\n   if(!tactical&&t===K&&a===(s>0?4:60)){\n    if(c.includes(s>0?'K':'k')&&b[a+3]===s*R&&!b[a+1]&&!b[a+2])out.push({a,b:a+2,r:a+3})\n    if(c.includes(s>0?'Q':'q')&&b[a-4]===s*R&&!b[a-1]&&!b[a-2]&&!b[a-3])out.push({a,b:a-2,r:a-4})\n   }\n  }\n }\n return out\n}\nconst findMove=(p,t)=>moves(p,index(t.slice(0,2))).find(m=>uci(m)===t.toLowerCase())\nconst corners={0:'Q',7:'K',56:'q',63:'k'}\nfunction moveBoard(pos,m){\n const {s,ep}=pos,b=pos.b.slice(),v=b[m.a],taken=captured(pos,m)\n let c=pos.c\n if(c){\n  if(Math.abs(v)===K)c=c.replace(s>0?/[KQ]/g:/[kq]/g,'')\n  if(Math.abs(taken)===K)c=c.replace(s<0?/[KQ]/g:/[kq]/g,'')\n  if(corners[m.a])c=c.replace(corners[m.a],'')\n  if(corners[m.b])c=c.replace(corners[m.b],'')\n }\n b[m.a]=0;b[m.b]=m.p?s*m.p:v\n if(m.e!=null)b[m.e]=0\n if(m.r!=null){b[m.r]=0;b[(m.a+m.b)/2]=s*R}\n const pawn=v===s*P\n return {b,s:-s,c,ep:pawn&&Math.abs(m.a-m.b)===16?(m.a+m.b)/2:-1,h:pawn||taken?0:pos.h+1,f:pos.f+(s<0?1:0)}\n}\n\nreturn {P,N,B,R,Q,K,letters,files,sq,index,uci,white,color,king,rays,attacked,threat,captured,moves,findMove,corners,moveBoard}\n})();\nunits[\"core.mjs\"]=(()=>{\nconst {P,R,K,files,letters,sq,index,king,moves,threat,moveBoard,uci,captured,findMove,corners}=units[\"moves.mjs\"];\nconst START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'\nconst reasons={mutual:'Взяты оба короля',repeat:'Троекратное повторение',fifty:'Правило 50 ходов',timeout:'Время истекло',resign:'Сдача партии',agreement:'Ничья по соглашению',failed:'Посмертный ход без угрозы',empty:'Нет посмертных ходов'}\nconst result=w=>w===0?'1/2-1/2':w===1?'1-0':w===-1?'0-1':'*'\nconst phase=p=>king(p,1)<0?king(p,-1)<0?'both':'w':king(p,-1)<0?'b':'-'\nfunction validRights(p){\n return [...'KQkq'].filter((l,n)=>p.c.includes(l)&&p.b[n<2?4:60]===(n<2?K:-K)&&p.b[[7,0,63,56][n]]===(n<2?R:-R)).join('')\n}\nfunction fen(p,ext=true){\n const rows=[]\n for(let r=7;r>=0;r--)rows.push(p.b.slice(r*8,r*8+8).map(x=>x>0?letters[x]:x<0?letters[-x].toLowerCase():'1').join('').replace(/1+/g,m=>m.length))\n return [rows.join('/'),p.s===1?'w':'b',p.c||'-',p.ep<0?'-':sq(p.ep),p.h,p.f].join(' ')+(ext?' al='+phase(p):'')\n}\nfunction parse(str=START,loose=false){\n const [board,turn='w',cr='-',ep='-',half='0',full='1',extra,...rest]=str.trim().split(/\\s+/)\n const rows=board.split('/').reverse()\n const fail=t=>{throw Error(t||'Проверьте запись FEN')}\n if(rows.length!==8||!/^[wb]$/.test(turn)||!/^(-|K?Q?k?q?)$/.test(cr)||!/^\\d{1,6}$/.test(half)||!/^\\d{1,6}$/.test(full)||+full<1||rest.length)fail()\n const p={b:[],s:turn==='w'?1:-1,c:cr==='-'?'':cr,ep:index(ep),h:+half,f:+full}\n for(const row of rows){\n  const start=p.b.length\n  if(!/^[1-8pnbrqkPNBRQK]+$/.test(row))fail()\n  for(const c of row)if(+c)p.b.push(...Array(+c).fill(0));else p.b.push(letters.indexOf(c.toUpperCase())*(c===c.toLowerCase()?-1:1))\n  if(p.b.length-start!==8)fail()\n }\n if(extra&&extra!=='al='+phase(p))fail('Фаза не соответствует королям на доске')\n for(const s of [-1,1])if(p.b.filter(v=>v===K*s).length>1)fail('У стороны может быть только один король')\n if(!loose&&p.b.some((v,j)=>Math.abs(v)===P&&(j<8||j>55)))fail('На крайней горизонтали пешка должна превратиться')\n if(ep!=='-'&&(p.ep<0||(p.ep>>3)!==(p.s>0?5:2)||p.b[p.ep]||p.b[p.ep-8*p.s]!==-p.s||p.b[p.ep+8*p.s]))fail('Проверьте поле взятия на проходе')\n p.c=validRights(p)\n return p\n}\nfunction effectiveEP(p){\n if(p.ep<0)return -1\n const i=p.ep-8*p.s\n return ((i&7)>0&&p.b[i-1]===p.s||(i&7)<7&&p.b[i+1]===p.s)?p.ep:-1\n}\nconst key=p=>String.fromCharCode(...p.b,p.s,effectiveEP(p))+p.c\nfunction adjudicate(p,previous=null,count=1,available){\n const royal=king(p)>=0,other=king(p,-p.s)>=0\n if(!royal&&!other)return {w:0,why:'mutual'}\n if(!other&&previous&&king(previous)<0&&!threat(p))return {w:p.s,why:'failed'}\n if(!royal&&!(available??moves(p)).length)return {w:-p.s,why:'empty'}\n if(count>=3)return {w:0,why:'repeat'}\n if(p.h>=100)return {w:0,why:'fifty'}\n return null\n}\nfunction san(p,m,next=moveBoard(p,m)){\n if(m.r!=null)return (m.b>m.a?'O-O':'O-O-O')+(threat(next)?'+':'')\n const t=Math.abs(p.b[m.a]),take=captured(p,m)\n let name=t===P?take?files[m.a&7]:'':letters[t]\n if(t!==P&&t!==K){\n  const same=moves(p).filter(u=>u.b===m.b&&u.a!==m.a&&p.b[u.a]===p.b[m.a])\n  if(same.length)name+=!same.some(u=>(u.a&7)===(m.a&7))?sq(m.a)[0]:!same.some(u=>(u.a>>3)===(m.a>>3))?sq(m.a)[1]:sq(m.a)\n }\n return name+(take?'x':'')+sq(m.b)+(m.p?'='+letters[m.p]:'')+(threat(next)?'+':'')\n}\nconst seed=p=>({p,code:'',tags:[],key:key(p),end:adjudicate(p)})\nfunction advance(hist,m){\n const prev=hist.at(-1)\n if(prev.end)throw Error('Партия завершена')\n const q=prev.p,move=findMove(q,typeof m==='string'?m:uci(m))\n if(!move)throw Error('Недопустимый ход '+(typeof m==='string'?m:uci(m)))\n const p=moveBoard(q,move),k=key(p),tags=[],take=captured(q,move)\n const end=adjudicate(p,q,1+hist.reduce((v,x)=>v+Number(x.key===k),0))\n if(move.p===K)tags.push('Rebirth')\n if(!end&&threat(q)&&threat(p)&&king(q)>=0)tags.push('Countermate')\n if(king(q)<0&&threat(p)&&move.p!==K)tags.push('Afterlife')\n if(end?.why==='mutual')tags.push('Mutual Death')\n if(end?.why==='repeat'&&phase(p)!=='-'&&hist.slice(hist.findIndex(x=>x.key===k)+1).concat({tags}).filter(x=>x.tags.includes('Afterlife')).length>=2)tags.push('Perpetual')\n return {p,key:k,m:move,code:uci(move),name:san(q,move,p),take,tags,end}\n}\nfunction replay(initial,steps=[]){\n const h=[seed(parse(initial))]\n for(const t of steps)h.push(advance(h,t))\n return h\n}\nconst sideIndex=s=>s===1?0:1\nfunction clockAt(clock,s,now=Date.now()){\n const t=clock.left.slice()\n if(clock.start&&clock.base)t[sideIndex(s)]=Math.max(0,t[sideIndex(s)]-Math.max(0,now-clock.start))\n return t\n}\nfunction tickMove(c,s,now=Date.now()){\n const left=clockAt(c,s,now)\n if(!c.base||left[sideIndex(s)]<=0)return {...c,left,start:0}\n left[sideIndex(s)]+=c.inc*1000\n return {...c,left,start:now}\n}\n\nreturn {START,reasons,result,phase,validRights,fen,parse,effectiveEP,key,adjudicate,san,seed,advance,replay,sideIndex,clockAt,tickMove}\n})();\nunits[\"evaluate.mjs\"]=(()=>{\nconst {P,N,B,R,Q,K,threat,king,rays}=units[\"moves.mjs\"];\nconst values=[0,100,310,330,505,935,0]\nconst weight=[0,0,1,1,2,4,0],passBonus=[0,4,8,18,34,70,151,0]\n// Signed midgame table and endgame corrections, mirrored vertically by colour.\nconst table=new Int32Array(13*64),delta=new Int16Array(13*64)\nfor(let t=-6;t<=6;t++)for(let i=0;i<64;i++){\n const y=t>0?i>>3:7-(i>>3),x=i&7,d=Math.abs(3.5-x)+Math.abs(3.5-y),k=Math.abs(t)\n const mid=[0,5*y+6*(4-d),30-11*d,17-5*d,y===6?18:y,3-1.5*d-(y>1?25:0),y===0&&[1,2,6].includes(x)?30:-y*9][k]\n const late=[0,6*y+2*(4-d),19-7*d,17-4*d,2*y,6-2*d,35-11*d][k]\n const j=(t+6)*64+i\n table[j]=Math.sign(t)*(values[k]+Math.round(mid))\n delta[j]=Math.sign(t)*(Math.round(late)-Math.round(mid))\n}\nfunction squareGain(v,a,b){return Math.sign(v)*(table[64*(v+6)+b]-table[64*(v+6)+a])}\nlet kernel,buf\ntry{\n // (module (memory (export \"mem\") 1) (func (export \"eval\") (result i32) (local i32 i32) ...))\n const code=[1,2,127,3,64,32,1,32,0,44,0,0,65,6,106,65,6,116,32,0,106,65,2,116,40,2,64,106,33,1,32,0,65,1,106,34,0,65,192,0,73,13,0,11,32,1,11]\n const wasm=new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,5,3,1,0,1,7,14,2,3,109,101,109,2,0,4,101,118,97,108,0,0,10,code.length+2,1,code.length,...code])\n const exp=new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports\n buf=new Int8Array(exp.mem.buffer,0,64);new Int32Array(exp.mem.buffer,64,table.length).set(table)\n kernel=exp.eval\n}catch{}\nconst hasWasm=!!kernel\nfunction material(b,js=false){\n if(kernel&&!js){buf.set(b);return kernel()}\n let v=0;for(let i=0;i<64;i++)v+=table[(b[i]+6)*64+i];return v\n}\n// Always from the perspective of the player about to move.\nfunction evaluate(p){\n const b=p.b\n let n=material(b),late=0,phase=0,mob=0,home=0\n for(let i=0;i<64;i++){\n  const v=b[i];if(!v)continue\n  const t=Math.abs(v),s=Math.sign(v)\n  if((t===N||t===B)&&(i>>3)===(s>0?0:7))home++\n  phase+=weight[t];late+=delta[(v+6)*64+i]\n  if(t===P){\n   let pass=true,stack=false\n   for(let j=i+8*s;j>=0&&j<64;j+=8*s){\n    if(b[j]===s)stack=true\n    if(b[j]===-s||((j&7)>0&&b[j-1]===-s)||((j&7)<7&&b[j+1]===-s))pass=false\n   }\n   const y=s>0?i>>3:7-(i>>3)\n   if(pass)n+=s*passBonus[y]\n   if(stack)n-=s*15\n   if(y===6&&king(p,s)<0&&!b[i+s*8])n+=260*s\n  }else if(t!==K){\n   for(const line of rays[i][t])for(const j of line){if(s*b[j]<=0)mob+=s;if(b[j])break}\n  }\n }\n phase=Math.min(24,phase)\n for(const s of [1,-1]){\n  if(king(p,s)<0)n-=s*465\n  else if(threat(p,s))n-=s*(s===p.s?12:32)\n }\n // Round only after switching perspective so half-centipawn ties mirror exactly.\n return Math.round((n+mob*1.5+late*(24-phase)/24)*p.s+phase*Math.min(23,14+home*3)/24)||0\n}\n\nreturn {values,squareGain,hasWasm,material,evaluate}\n})();\nunits[\"strength.mjs\"]=(()=>{\n// The outer two settings extrapolate beyond the rated opponents.\nconst ratings=[400,1050,1320,1600,1790,2110,2800]\nconst limits=[\n // depth, ms, nodes, candidates (0 = all), chance of sampling, temperature, jitter\n [1,90,180,0,1,490,180],\n [1,100,320,0,.93,185,65],\n [2,240,650,0,.78,80,35],\n [3,500,1800,12,.65,42,20],\n [5,1100,6200,6,.34,15,8],\n [8,3500,24000,2,.04,4,2],\n [14,8000,800000,1,0,1,0]\n]\nfunction eloOf(g){return Number.isInteger(g.elo)&&g.elo>=400&&g.elo<=2800?g.elo:ratings[g.level]}\nfunction nearestLevel(elo){\n let n=1\n for(let i=2;i<=5;i++)if(Math.abs(elo-ratings[i])<Math.abs(elo-ratings[n]))n=i\n return n\n}\nfunction strength(elo){\n const e=Math.max(400,Math.min(2800,Math.round(elo)))\n let i=1\n while(ratings[i]<e)i++\n const t=(e-ratings[i-1])/(ratings[i]-ratings[i-1])\n const [depth,time,nodes,pv,rate,noise,jitter]=limits[i].map((hi,k)=>{\n  const lo=limits[i-1][k]\n  if(t===0)return lo\n  if(t===1)return hi\n  if(k===3&&lo===0)return 0\n  if(k===2||k===5)return lo*Math.pow(hi/lo,t)\n  return lo+(hi-lo)*t\n })\n return {depth:Math.round(depth),time:Math.round(time),nodes:Math.round(nodes),pv:Math.round(pv),rate,noise,jitter}\n}\nconst presets=[null,...ratings.slice(1,6).map(strength)]\n\nreturn {ratings,eloOf,nearestLevel,strength,presets}\n})();\nunits[\"engine.mjs\"]=(()=>{\nconst {moves,moveBoard,king,threat,captured,uci,rays,P,N,B,R,Q,K}=units[\"moves.mjs\"];\nconst {adjudicate,key,san}=units[\"core.mjs\"];\nconst {evaluate,values,hasWasm,squareGain}=units[\"evaluate.mjs\"];\nconst {presets}=units[\"strength.mjs\"];\nconst WIN=30000\nconst levels=presets\nconst INF=40000,val=t=>t===K?20000:values[t]\nconst token=m=>m.a*64+m.b+4096*(m.p||0)\nconst relative=(q,m)=>(m.a^(q.s<0?56:0))*64+(m.b^(q.s<0?56:0))\nfunction hash(k){\n let h=0\n for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619)\n return h>>>0\n}\n// Static exchange estimate is for ordering only. A king capture has to go\n// through adjudicate and the afterlife search, even when SEE dislikes it.\nfunction least(b,j,s){\n let a=-1,t=7\n for(const ray of rays[j][N])if(b[ray[0]]===s*N){a=ray[0];t=N;break}\n for(let d=0;d<8;d++){\n  const ray=rays[j][Q][d]\n  for(let i=0;i<ray.length;i++){\n   const x=ray[i],v=b[x]*s\n   if(!v)continue\n   if(v>0&&v<t&&(v===Q||v===(d<4?R:B)||!i&&(v===K||v===P&&d>=4&&(x>>3)+s===(j>>3)))){\n    if(v===P)return x\n    a=x;t=v\n   }\n   break\n  }\n }\n return a\n}\nfunction see(p,m){\n const b=p.b.slice(),j=m.b,g=[val(Math.abs(captured(p,m)))+(m.p?val(m.p)-100:0)]\n b[m.a]=0;if(m.e!=null)b[m.e]=0\n let victim=m.p||Math.abs(p.b[m.a]),s=-p.s\n while(victim!==K){\n  const a=least(b,j,s);if(a<0)break\n  const t=Math.abs(b[a]),prom=t===P&&(j<8||j>55)\n  g.push(val(victim)+(prom?values[Q]-100:0)-g.at(-1))\n  victim=prom?Q:t;b[a]=0;s=-s\n }\n for(let i=g.length-1;i;i--)g[i-1]=Math.min(g[i-1],-g[i])\n return g[0]\n}\nconst leaf=(score,terminal)=>({score,pv:[],terminal})\nconst endScore=(e,s,n)=>e.w?e.w*s*(WIN-n):0\nfunction search(p,opts={},report=null){\n const start=performance.now(),deadline=start+(opts.time??500),depth=opts.depth||3\n const prior=opts.keys?.length?opts.keys:[key(p)],counts=new Map()\n let memory=0\n for(const k of prior.slice(-p.h-1)){counts.set(k,(counts.get(k)||0)+1);memory=(memory+hash(k))>>>0}\n const limit=Math.max(32,Math.floor((opts.hash||2)*1048576/600)),cache=new Map()\n const killers=[],history=new Int32Array(4096),cut=Symbol(),maxNodes=opts.nodes||Infinity\n const baseCounts=new Map(counts),firstLimit=Math.max(2048,Math.min(12000,maxNodes))\n let nodes=0,iteration=1,results=[],reached=0,compact=false\n const root=moves(p).sort((a,b)=>relative(p,a)-relative(p,b)).filter((_,i)=>i%(opts.parts||1)===(opts.part||0))\n const end=adjudicate(p,null,counts.get(key(p)),opts.parts>1?undefined:root)\n if(end||!root.length)return {lines:[],nodes:0,depth:0,ms:0,score:end?endScore(end,p.s,0):null,wasm:hasWasm}\n const want=Math.min(root.length,opts.pv||root.length)\n function order(q,list,n,hint){\n  const pair=killers[n]||[]\n  for(const m of list){\n   const take=Math.abs(captured(q,m)),v=q.b[m.a],id=token(m),idx=relative(q,m)\n   let rank\n   if(id===hint)rank=2e6\n   else if(take===K||m.p===K)rank=1e6\n   else if(m.p)rank=5e5+val(m.p)+val(take)\n   else if(take){\n    const gain=val(take)-val(Math.abs(v))\n    rank=(gain>=0||see(q,m)>=0?2e5:-2e5)+16*val(take)-val(Math.abs(v))\n   }else rank=(id===pair[0]?8e4:id===pair[1]?7e4:0)+history[idx]+squareGain(v,m.a,m.b)+(m.r!=null?50:0)\n   m.o=rank*8192-idx\n  }\n  return list.sort((a,b)=>b.o-a.o)\n }\n function child(q,m,d,alpha,beta,n,extra,mem,synthetic,prepared){\n  const r=prepared||moveBoard(q,m)\n  nodes++\n  const timed=!(nodes&127)&&performance.now()>=deadline\n  if(iteration>1?nodes>maxNodes||timed:!compact&&(nodes>firstLimit||timed))throw cut\n  const k=key(r),count=(counts.get(k)||0)+1\n  const e=adjudicate(r,q,synthetic?1:count)\n  if(e)return {score:-endScore(e,r.s,n)||0,pv:[m],terminal:e.why}\n  if(!synthetic)counts.set(k,count)\n  const v=visit(r,d,-beta,-alpha,n,extra,k,mem,synthetic,true)\n  if(!synthetic){if(count===1)counts.delete(k);else counts.set(k,count-1)}\n  return {score:-v.score||0,pv:[m,...v.pv],terminal:v.terminal}\n }\n function visit(q,d,alpha,beta,n,extra,k,mem,synthetic,canNull){\n  const absent=king(q)<0,otherGone=king(q,-q.s)<0,danger=!absent&&threat(q)\n  const normal=!absent&&!otherGone&&!danger&&!threat(q,-q.s)\n  const quiet=d<=0,low=alpha,pv=beta-alpha>1\n  let best=leaf(-INF),next=mem,entry\n  if(quiet){\n   if(iteration===1&&compact&&extra>=2&&!absent)return leaf(evaluate(q))\n   // Never pass in lieu of a required reply. In particular, the last capture\n   // of a king still grants an answer at the tactical search boundary.\n   if(!absent&&!danger){\n    best=leaf(evaluate(q))\n    if(best.score>=beta||extra>=10)return best\n    alpha=Math.max(alpha,best.score)\n   }else if(!absent&&extra>=(otherGone?2:5))return leaf(evaluate(q))\n  }else if(!synthetic){\n   next=((q.h?mem:0)+hash(k))>>>0\n   entry=cache.get(k)\n   if(entry&&entry.d===d&&entry.n===n&&entry.h===q.h&&entry.mem===next){\n    if(!entry.bound||entry.bound>0&&entry.v.score>=beta||entry.bound<0&&entry.v.score<=alpha)return entry.v\n   }\n   // No pass in a royal race, pawn ending, repeat, or near a draw. Never\n   // accept a null PV. Verify the bound with actual moves and null disabled.\n   if(canNull&&!pv&&normal&&d>=4&&Math.abs(beta)<26000&&q.h<80&&counts.get(k)===1&&q.ep<0&&\n      q.b.filter(v=>v*q.s>=N&&v*q.s<=Q).length>=2&&evaluate(q)>=beta){\n    const pass={...q,s:-q.s,ep:-1}\n    const probe=visit(pass,d-3,-beta,1-beta,n+1,extra,'',0,true,false)\n    if(-probe.score>=beta){\n     const check=visit(q,d-1,beta-1,beta,n,extra,k,mem,false,false)\n     if(check.score>=beta&&Math.abs(check.score)<29000)return check\n    }\n   }\n  }\n  const list=moves(q,-1,quiet&&!absent&&!danger)\n  if(!list.length)return best.score===-INF?leaf(evaluate(q)):best\n  order(q,list,n,entry?.hint)\n  let i=0,ignored=false,failed=false\n  for(const m of list){\n   const isQuiet=!m.p&&m.r==null&&!captured(q,m)\n   const r=moveBoard(q,m)\n   if(quiet&&normal&&!m.p&&m.o<0&&Math.abs(captured(q,m))!==K&&!threat(r)&&!threat(r,-r.s)){\n    // Only losing non-royal swaps in a quiet node, without a new king threat.\n    if(see(q,m)<-80)continue\n   }\n   if(absent&&m.p!==K&&Math.abs(captured(q,m))!==K&&!threat(r)){\n    // All failed afterlife replies lose in exactly one ply. Keep one witness.\n    if(failed)continue\n    failed=true\n   }\n   if(quiet&&danger&&threat(r,-r.s)&&!m.p&&Math.abs(captured(q,m))!==K){\n    // At the horizon prefer a defence, counter-capture, counter-threat or\n    // potential rebirth. Retain a representative quiet king sacrifice.\n    if(isQuiet&&extra>=2&&ignored)continue\n    if(isQuiet&&!(Math.abs(q.b[m.a])===P&&(m.b<16||m.b>=48))&&!threat(r)){\n     if(ignored)continue\n     ignored=true\n    }\n   }\n   const reduce=d>=4&&i>=4&&normal&&isQuiet&&!threat(r)&&!threat(r,-r.s)&&\n    !(Math.abs(q.b[m.a])===P&&(m.b<16||m.b>=48))&&!killers[n]?.includes(token(m))\n   const go=(depth,high)=>child(q,m,depth,alpha,high,n+1,extra+Number(quiet),next,synthetic,r)\n   let v\n   if(!i||quiet)v=go(d-1,beta)\n   else{\n    if(reduce)v=go(d-2-Number(i>=10&&d>=5&&!pv),alpha+1)\n    if(!v||v.score>alpha)v=go(d-1,alpha+1)\n    if(v.score>alpha&&v.score<beta&&pv)v=go(d-1,beta)\n   }\n   i++\n   if(v.score>best.score)best=v\n   if(best.score>alpha)alpha=best.score\n   if(alpha>=beta){\n    if(!quiet&&isQuiet&&!synthetic){\n     const id=token(m),idx=relative(q,m)\n     if(killers[n]?.[0]!==id)killers[n]=[id,killers[n]?.[0]]\n     history[idx]+=Math.round(d*d*(1-history[idx]/32000))\n    }\n    break\n   }\n  }\n  if(!quiet&&!synthetic&&(!entry||entry.d<=d)){\n   if(cache.size>=limit&&!entry){\n    // Evict a batch to keep long analyses bounded without discarding every PV.\n    let left=Math.ceil(limit/8)\n    for(const id of cache.keys()){cache.delete(id);if(!--left)break}\n   }\n   cache.set(k,{d,n,h:q.h,mem:next,bound:best.score<=low?-1:best.score>=beta?1:0,v:best,hint:token(best.pv[0])})\n  }\n  return best\n }\n function pack(){return {lines:results,depth:reached,nodes,ms:Math.round((performance.now()-start)*10)/10,wasm:hasWasm}}\n let ordered=order(p,root.slice(),0)\n for(;iteration<=depth;iteration++){\n  try{\n   const done=[],rest=[]\n   for(const m of ordered){\n    const code=uci(m),last=results.find(l=>l.code===code)\n    let margin=last&&iteration>=3?22:INF,center=margin===INF?0:last.score\n    const floor=done.length<want?-INF:done.at(-1).score\n    let a=Math.max(floor,center-margin),b=Math.min(INF,Math.max(a+1,center+margin)),v\n    if(!last&&floor>-INF)b=floor+1\n    for(;;){\n     v=child(p,m,iteration-1,a,b,1,0,memory,false)\n     if(v.score<=a&&a>floor){margin*=2;a=Math.max(floor,v.score-margin)}\n     else if(v.score>=b&&b<INF){margin*=2;b=Math.min(INF,v.score+margin)}\n     else break\n    }\n    if(v.score<=floor){rest.push(m);continue}\n    done.push({...v,code});done.sort((a,b)=>b.score-a.score)\n    if(done.length>want)rest.push(done.pop().pv[0])\n   }\n   results=done;reached=iteration;ordered=[...results.map(v=>v.pv[0]),...rest]\n   if(report)report(pack())\n   if(performance.now()>=deadline||nodes>=maxNodes||Math.abs(results[0].score)>=WIN-iteration&&iteration>=2&&!opts.full)break\n  }catch(e){\n   if(e!==cut)throw e\n   if(iteration!==1||compact)break\n   // Never publish a partial root. On a tactical explosion, restart every\n   // candidate with the same shorter quiescence, still including recaptures.\n   compact=true;counts.clear()\n   for(const [k,v] of baseCounts)counts.set(k,v)\n   iteration--\n  }\n }\n return pack()\n}\nfunction botMove(r,level,random=Math.random){\n const a=r.lines,config=typeof level==='number'?levels[level]:level\n if(!a.length)return null\n if(a.length===1||a[0].score>29000||random()>=config.rate)return a[0]\n // Keep the engine's real grades intact. Noise affects the bot's choice only.\n const w=a.map(v=>{\n  const jitter=(random()+random()-1)*config.jitter\n  return Math.exp(Math.max(-100,(v.score-a[0].score+jitter)/config.noise))\n })\n let x=random()*w.reduce((sum,v)=>sum+v,0)\n return a.find((_,i)=>(x-=w[i])<=0)||a[0]\n}\nfunction lineText(p,line){\n let q=p,text=[]\n for(let m of line.pv){text.push(san(q,m));q=moveBoard(q,m)}\n return {code:line.code,text:text.join(' '),score:line.score*p.s}\n}\n\nreturn {WIN,levels,see,search,botMove,lineText}\n})();\nunits[\"worker.mjs\"]=(()=>{\nconst {search}=units[\"engine.mjs\"];\nself.onmessage=({data:{p,opts}})=>{\n const result=search(p,opts,x=>postMessage({x}))\n postMessage({result})\n}\n\nreturn {}\n})();\n"],{type:"text/javascript"}));
+const guide="<h1>Правила и разбор партий</h1>\n<p>Rechess работает в браузере. Настройки хранятся в localStorage, партии и разборы в IndexedDB. История не синхронизируется. Для игры на двух устройствах выберите «Вдвоём». Создайте приглашение и отправьте его партнёру в той же локальной сети. Партнёр выбирает «Ввести код» и возвращает свой ответ. Игра идёт напрямую через WebRTC, без игрового сервера. Код подключения передавайте только сопернику. Если сеть изолирует устройства или браузер запрещает WebRTC, соединение может не установиться. После разрыва можно доиграть за одной доской. В разделе «История» можно скачать всю историю в JSON или выбранную партию в R-PGN. Скачайте копию перед очисткой браузера. В режиме инкогнито записи могут исчезнуть при закрытии окна.</p>\n<h2>Премувы</h2><p>Во время хода бота или второго игрока на другом устройстве нажмите на свою фигуру и поле или перетащите её. Можно продолжить с новой клетки. Красные стрелки показывают план. Чтобы убрать ход, нажмите его номер или запись в очереди. Правая кнопка и Esc очищают всю очередь. Пока думает соперник, доска показывает предполагаемое положение ваших фигур.</p><p>После ответа соперника игра проверяет первый ход с учётом новой позиции и посмертного правила. Если ход невозможен, очередь очищается. Для рокировки направьте короля на два поля или на ладью. Если возможна коронация или автоматическое превращение выключено, фигуру нужно выбрать в момент исполнения хода.</p><h2>Правила игры</h2>\n<p>Фигуры ходят как в обычных шахматах. Можно подставить короля, выйти из связки, поставить королей рядом или взять одного другим. Шах предупреждает об атаке. Мат, пат и недостаток материала не завершают партию. Рокировка проходит через атакованные поля, если король и нужная ладья ещё не ходили, стоят на исходных местах, а между ними пусто.</p>\n<p>После взятия короля сделайте посмертный ход. Если нечем ходить, партия проиграна. Иначе возможны такие исходы.</p>\n<ul><li>Оба короля отсутствуют после завершения хода. Фиксируется ничья.</li><li>Пешка превратилась в короля. Игрок вернулся к обычной игре. Если при этом пешка забрала чужого короля, посмертный ход переходит к сопернику.</li><li>Своего короля по-прежнему нет, но чужой теперь под ударом. Можно продолжать, повторяя угрозу после каждого своего хода.</li><li>Если своего короля нет и чужой не атакован, сделавший ход проигрывает.</li></ul>\n<p>Например, в позиции <code>1k6/P7/8/8/8/8/7p/8 w - - 0 1 al=w</code> белые могут сыграть <code>axb8=K</code>. У чёрных есть ответ <code>h1=K</code>. Если бы белые выбрали ферзя, оба короля исчезли бы с доски. Коронация не возвращает права на рокировку.</p>\n<p>Третье появление позиции при той же очереди хода, правах рокировки и доступном взятии на проходе означает ничью. Такое же правило действует после 100 полуходов без хода пешкой и без взятия. Вдвоём можно согласиться на ничью. Сдача и истечение времени означают поражение. В составной позиции, где при живом короле все фигуры физически заблокированы, автоматический результат не назначается. Если поля всего лишь атакованы, король может на них ходить.</p>\n<h2>Как играть и сохранять</h2>\n<p>Выберите соперника, время, цвет и позицию. Для игры белыми из стандартной позиции можно сразу сделать ход. Первый ход запускает игру с текущими параметрами. Кнопка «Играть» запускает часы до первого хода. Если открыт другой раздел Rechess, партия приостанавливается. Смена вкладки не останавливает часы. При закрытии приложения оно пытается сохранить оставшееся время. После сбоя доступна последняя запись.</p>\n<p>Во время хода бота выберите собственную фигуру и предварительный ход. Он выполнится, если останется допустимым. Нажмите Esc или правую кнопку, чтобы отменить его. Правая кнопка отмечает клетки и рисует стрелки. Клавиша F меняет ориентацию. Стрелки клавиатуры листают запись. Варианты разбора не меняют оригинал.</p>\n<h2>Движок</h2>\n<p>Собственный генератор ходов обслуживает игру и поиск. У стандартного Stockfish правила легальности связаны с неприкосновенностью короля. Fairy-Stockfish умеет настраивать исход при потере типа фигуры, превращения и обычного короля без королевского статуса. Готового условия «продолжать без короля, пока после каждого своего хода есть угроза» в рассмотренных параметрах нет. Изменение генерации, терминальных условий и оценочной функции потребовало бы сопровождать отдельную сборку. Поэтому движок написан специально для Rechess.</p>\n<p>Алгоритм Negamax использует альфа-бета отсечения, итеративное углубление, сортировку ходов, таблицу транспозиций с учётом истории повторений и тактический досчёт взятий, превращений и ответов на угрозы. Прежде чем оценить потерю короля, движок проверяет посмертные ответы. Он учитывает подвижность, проходные и сдвоенные пешки, расположение фигур, угрозы и перспективу коронации. Для дебюта и эндшпиля используются разные веса. Движок сначала проверяет сильные размены и запоминает удачные ответы. При выходе за окно оценки он повторяет поиск. Поздние тихие ходы проверяются на меньшей глубине с повторным поиском при улучшении. Нулевой ход проверяется настоящими ходами и отключён при угрозе, потере короля и недостатке фигур. Оценка показывается за белых. Единица примерно равна пешке. Результат 1–0 или 0–1 на линии означает найденную развязку. Конечная глубина ограничивает достоверность прогноза.</p>\n<p>Поиск выполняют от одного до четырёх Web Workers в зависимости от устройства и настройки. Каждый рассчитывает часть начальных ходов, затем берётся общая завершённая глубина. Таблица материала и полей считается WebAssembly с резервным вариантом на JS. Лимит кеша приблизительный и относится к таблицам, не ко всей памяти вкладки. Первую итерацию движок заканчивает даже при очень малом лимите времени. Кнопка остановки завершает рабочие потоки. Для медленного устройства попробуйте один поток, 2 МБ кеша и 150–300 мс.</p>\n<h2 id=\"elo\">Сила ботов</h2>\n<p>Рейтинги действуют внутри Rechess. За точку отсчёта взят Нокс с 1600 Elo. Для сравнения с игроками Chess.com, ФИДЕ или Lichess данных нет. В режиме «Свой бот» выберите число от 400 до 2800. Значения ниже 1050 и выше 2110 выходят за диапазон матчей и особенно приблизительны.</p>\n<div style=\"overflow-x:auto\"><table style=\"border-spacing:12px 6px;text-align:right;font-variant-numeric:tabular-nums\"><thead><tr><th>Бот</th><th>≈ Elo</th><th>Глубина</th><th>Узлы</th><th>Лимит, мс</th></tr></thead><tbody>\n<tr><td>Искра</td><td>1050</td><td>1</td><td>320</td><td>100</td></tr>\n<tr><td>Миро</td><td>1320</td><td>2</td><td>650</td><td>240</td></tr>\n<tr><td>Нокс</td><td>1600</td><td>3</td><td>1800</td><td>500</td></tr>\n<tr><td>Вега</td><td>1790</td><td>5</td><td>6200</td><td>1100</td></tr>\n<tr><td>Оникс</td><td>2110</td><td>8</td><td>24000</td><td>3500</td></tr></tbody></table></div>\n<p>Бот иногда выбирает другой вариант. Чем больше потеря в пешках, тем ниже вероятность выбора. У младших уровней чаще бывают ошибки и сильнее случайный разброс. Найденная победа имеет приоритет. Случайность действует только при выборе хода ботом. Для промежуточных Elo глубина, время и частота ошибок изменяются линейно, бюджет узлов и масштаб потерь — по геометрической прогрессии. Часы и настройки движка могут уменьшить лимиты. При слишком долгом тактическом досчёте на первой итерации все варианты пересчитываются с укороченным досчётом.</p>\n<p>После настройки сыграно 160 партий. В каждой паре по 20 начальных вариантов со сменой цвета. В матчах действовали заданные пределы глубины и узлов, один поток и 8 МБ кеша без отсечки по времени. Все партии завершились по правилам игры. Результаты приведены для старшего уровня в порядке побед, ничьих и поражений.</p>\n<ul><li>Миро против Искры — 33 / 0 / 7, разница 269 Elo.</li><li>Нокс против Миро — 32 / 3 / 5, разница 285 Elo.</li><li>Вега против Нокса — 29 / 2 / 9, разница 191 Elo.</li><li>Оникс против Веги — 31 / 7 / 2, разница 319 Elo.</li></ul>\n<p>Если S — доля набранных очков с учётом половины очка за ничью, разница уровней равна <code>400 log₁₀(S / (1 − S))</code>. После сложения разниц рейтинги округлены до десятков. В старых партиях без поля Elo показывается текущая оценка соответствующего уровня.</p>\n<h2>Методика оценки</h2>\n<p>Это экспериментальная шкала Rechess. Быстрый разбор использует до 4 полуходов и 350 мс на позицию. Для глубокого действуют пределы в настройках. Все варианты одного решения сопоставляются на общей глубине. Для всего графика берётся наибольшая глубина, завершённая во всех позициях. Оценка после хода берётся из того же расчёта, что и лучший ход до него. При новом независимом анализе горизонт сдвигается, оценка может измениться. На графике белая область растёт вместе с преимуществом белых. Точка графика открывает позицию после выбранного хода. В списке указаны варианты из позиции перед этим ходом. Выберите линию для её розыгрыша. Стрелки на доске относятся к показанной позиции.</p>\n<p>Для исходной калибровки классификатора ходов на прежней версии движка разыграны 200 партий ботов с фиксированным начальным числом генератора 233. В 192 партиях результат определён до лимита 240 полуходов. Из них 47 выиграли белые, 37 чёрные, 108 завершились вничью. Ещё восемь исключены. При подборе коэффициентов логистической регрессии использованы 16 826 позиций без уже обнаруженного форсированного выигрыша, включая 457 с одним королём. Тестовый корпус смешивает обычный старт и постановочные позиции. Глубина самоигры равна одному полуходу с тактическим досчётом. Выборка смещена, прогноз на партиях людей отдельно не проверялся.</p>\n<p>Пусть x — оценка в пешках за сделавшую ход сторону в пределах от −12 до 12, A равно 1 в посмертной фазе и 0 в обычной. Для обоих вариантов используется фаза перед ходом. При <code>σ(z) = 1 / (1 + exp(−z))</code> получаем</p>\n<p><code>D = σ(2.15302 − 0.14520 |x| − 2.15991 A)</code><br><code>W = (1 − D) σ(0.18423 x)</code><br><code>E = W + 0.5 D</code></p>\n<p>D оценивает долю ничьих, W долю побед. Для рассчитанной конечной линии используются её результат и значения E, равные 1, 0.5 или 0. Потеря L равна положительной части разности E лучшего и сыгранного варианта. Точность хода равна <code>100 exp(−L / 0.058)</code>. Масштаб округлён по 99-му процентилю ненулевых потерь в самоигре. Процент за партию — среднее по ходам данной стороны. Точность не равна вероятности победы. При отсутствии ходов выводится прочерк.</p>\n<p>Обычные пороги потери близки к медиане, 75-му и 90-му процентилям, а граница грубой ошибки выбрана между 95-м и 99-м. Приоритет имеют специальные случаи.</p>\n<ul><li>Brilliant (!!) требует лучшего продолжения с найденным выигрышем, принятой материальной жертвой минимум в две пешки или подтверждённой жертвой короля, минимум трёх полуходов в линии, четырёх возможных ходов, не более двух близких вариантов и отрыва свыше 0.015.</li><li>Great (!) отмечает единственный сильный ход, избегающий рассчитанного поражения, или такой ход в сложной позиции с неотрицательной оценкой и отрывом от 0.055. Близкими считаются варианты с потерей менее 0.006. Если ход вообще единственный, Great не назначается.</li><li>Best соответствует максимальной оценке. Missed Win означает потерю найденного выигрыша. Далее Excellent при L &lt; 0.002, Good при L &lt; 0.006, Inaccuracy при L &lt; 0.014, Mistake при L &lt; 0.035 и Blunder при большей или равной потере.</li><li>Book зарезервирована до появления проверенной базы Rechess. Классификатор не воспроизводит закрытые алгоритмы других сервисов.</li></ul>\n<p>Отдельные метки обозначают коронацию (Rebirth), встречную угрозу (Countermate), продолжение посмертных угроз (Afterlife), жертву короля с найденной компенсацией (King Sacrifice), повторение с продолжительными угрозами (Perpetual) и отсутствие обоих королей (Mutual Death).</p>\n<h2>Файлы и запуск</h2>\n<p>R-FEN добавляет к шести полям FEN поле <code>al=-</code> для двух королей, <code>al=w</code> или <code>al=b</code> для отсутствующей стороны, <code>al=both</code> для завершённой позиции. При обычном FEN фаза вычисляется по фигурам. В редакторе разрешены промежуточные расстановки. Для старта нужен хотя бы один король.</p>\n<p>Формат R-PGN содержит Variant, FEN, TimeControl в секундах, Mode, Player, Level, Result и Termination. В новых партиях с ботами добавлены BotElo и WhiteElo или BlackElo. Для своего бота Level хранит ближайший из пяти уровней, чтобы старые версии могли открыть запись. Ходы представлены в SAN с информационным плюсом. В комментарии <code>[%uci a7b8k]</code> записаны точные клетки и превращение, а <code>[%event Rebirth]</code> обозначает событие. Последний блок <code>[%rechess …]</code> содержит метаданные, отметки часов и результаты разбора в Base64 от URI-кодированного JSON. Для воспроизведения нужны комментарии и этот блок. Обычный PGN сторонних программ не импортируется. Резервная копия — JSON с полями version и games. При импорте проверяется последовательность ходов.</p>\n<p>Из исходного проекта запустите <code>node serve.mjs</code> в Node.js 22 или новее, затем откройте <code>http://127.0.0.1:4173/</code>. Либо раздайте каталог dist любым статическим HTTPS-хостингом с поддержкой JavaScript-модулей. Зависимостей для установки нет. Проверка выполняется командой <code>node --test tests/rules.mjs tests/engine.mjs</code>, калибровка командой <code>node tests/calibrate.mjs</code>. При наличии поддержки Service Worker опубликованная версия пытается сохранить локальную копию ресурсов. Запуск без подключения зависит от браузера и ограничений хостинга.</p>\n<h2>Источники и права</h2>\n<p>Игровое ядро, поиск и классификатор написаны для Rechess. Фигуры «Классика» и «Геометрия», оформление, аватары и значки нарисованы программно для проекта. Звук синтезируется через Web Audio. В поставке нет кода Stockfish, сторонних наборов фигур или звуковых записей. Внешние ссылки нужны только для чтения.</p>\n<ul>\n<li>Приёмы поиска в Chessprogramming Wiki — <a href=\"https://www.chessprogramming.org/Quiescence_Search\">тактический досчёт</a>, <a href=\"https://www.chessprogramming.org/Late_Move_Reductions\">LMR</a> и <a href=\"https://www.chessprogramming.org/Null_Move_Pruning\">нулевой ход</a>.</li>\n<li><a href=\"https://github.com/official-stockfish/Stockfish/blob/master/src/position.cpp\">Stockfish, проверка позиции</a> и <a href=\"https://github.com/official-stockfish/Stockfish/blob/master/src/movegen.cpp\">генерация ходов</a> (GPL-3.0).</li>\n<li><a href=\"https://fairy-stockfish.github.io/custom-variants/\">Fairy-Stockfish, описание конфигурации</a>, <a href=\"https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/src/variants.ini\">variants.ini</a> и <a href=\"https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/src/variant.cpp\">исходные варианты</a> (GPL-3.0).</li>\n<li><a href=\"https://github.com/niklasf/chessops\">chessops</a> и <a href=\"https://python-chess.readthedocs.io/en/stable/_modules/chess.html\">python-chess</a>, реализация вариантов и окончаний партий.</li>\n<li><a href=\"https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc\">Chess.com, категории качества хода</a>, <a href=\"https://lichess.org/page/accuracy\">Lichess, расчёт точности</a>.</li>\n<li><a href=\"https://github.com/lichess-org/lila/blob/master/COPYING.md\">Лицензии графики Lichess</a>. Изучены Cburnett и Merida (GPLv2+), Chessnut (Apache 2.0), RhosGFX (CC0).</li>\n</ul><h2 id=\"engine-test\">Проверка оценки</h2>\n<p>В первом варианте движка поиск со старта на глубине 4 останавливался на Фxf7 без ответного Крxf7. В этой позиции новая версия на глубине 3 оценила Фxf7 как грубую ошибку (с +0,66 до −8,29), а exd5 как лучший ход (с +0,66 до +0,66).</p>\n<p>На глубине 8 за белых получились +0,23 на старте, +0,19 после 1.e4 e5 и +0,21 после 1.d4 d5. Вертикальное отражение с заменой цветов и очереди хода дало −0,23, −0,19 и −0,21. Ещё 24 отражения на глубине 4 совпали по модулю.</p>\n<p>Для таблицы взяты три партии ботов старой версии. Например, 1 / 5 означает позицию первой партии после пяти полуходов. Здесь знак дан за сделавшую ход сторону. Отдельный поиск на глубине 3 после хода видит столько же полуходов от исходной позиции, сколько поиск на глубине 4 до него. Последние два столбца показывают сдвиг при независимом пересчёте 4 → 4, каждая версия выбирала свой лучший ход.</p>\n<div style=\"overflow-x:auto\"><table style=\"width:100%;font-variant-numeric:tabular-nums;text-align:right;border-spacing:9px 5px\"><thead><tr><th>Партия / полуход</th><th>Ход</th><th>До 4</th><th>После 3</th><th>После 4</th><th>Δ старая</th><th>Δ новая</th></tr></thead><tbody><tr><td>1 / 2</td><td>b4b5</td><td>−0,10</td><td>−0,10</td><td>−0,10</td><td>−2,38</td><td>0,00</td></tr>\n<tr><td>1 / 5</td><td>b8c6</td><td>0,00</td><td>0,00</td><td>−0,25</td><td>−3,64</td><td>−0,25</td></tr>\n<tr><td>1 / 8</td><td>f3d4</td><td>+0,65</td><td>+0,65</td><td>+0,48</td><td>−3,55</td><td>−0,17</td></tr>\n<tr><td>1 / 11</td><td>g6f6</td><td>−0,31</td><td>−0,31</td><td>−0,45</td><td>−4,20</td><td>−0,14</td></tr>\n<tr><td>1 / 14</td><td>e2e4</td><td>+0,49</td><td>+0,49</td><td>+0,41</td><td>−3,42</td><td>−0,08</td></tr>\n<tr><td>1 / 17</td><td>g8f6</td><td>−0,32</td><td>−0,32</td><td>−0,53</td><td>−5,30</td><td>−0,21</td></tr>\n<tr><td>1 / 20</td><td>g2g4</td><td>+0,93</td><td>+0,93</td><td>+0,81</td><td>−5,63</td><td>−0,12</td></tr>\n<tr><td>1 / 23</td><td>c6e5</td><td>−0,16</td><td>−0,16</td><td>−0,66</td><td>−3,40</td><td>−0,50</td></tr>\n<tr><td>2 / 2</td><td>d2d4</td><td>+0,15</td><td>+0,15</td><td>+0,15</td><td>−2,29</td><td>0,00</td></tr>\n<tr><td>2 / 5</td><td>e7e6</td><td>+0,27</td><td>+0,27</td><td>+0,14</td><td>−2,96</td><td>−0,13</td></tr>\n<tr><td>2 / 8</td><td>d5e3</td><td>−0,06</td><td>−0,06</td><td>−0,18</td><td>−2,36</td><td>−0,12</td></tr>\n<tr><td>2 / 11</td><td>d8c7</td><td>+3,29</td><td>+3,29</td><td>+3,05</td><td>−1,52</td><td>−0,24</td></tr>\n<tr><td>2 / 14</td><td>e2e3</td><td>−4,04</td><td>−4,04</td><td>−4,17</td><td>−2,82</td><td>−0,13</td></tr>\n<tr><td>2 / 17</td><td>g7d4</td><td>+5,24</td><td>+5,24</td><td>+5,34</td><td>−2,68</td><td>+0,10</td></tr>\n<tr><td>2 / 20</td><td>e2e3</td><td>−7,03</td><td>−7,03</td><td>−6,95</td><td>−2,55</td><td>+0,08</td></tr>\n<tr><td>2 / 23</td><td>c8b7</td><td>+7,48</td><td>+7,48</td><td>+7,51</td><td>−3,67</td><td>+0,03</td></tr>\n<tr><td>3 / 2</td><td>b1c3</td><td>+0,09</td><td>+0,09</td><td>−0,06</td><td>−2,63</td><td>−0,15</td></tr>\n<tr><td>3 / 5</td><td>b8c6</td><td>−0,28</td><td>−0,28</td><td>−0,37</td><td>−3,33</td><td>−0,09</td></tr>\n<tr><td>3 / 8</td><td>e2e4</td><td>+0,19</td><td>+0,19</td><td>−0,07</td><td>−3,32</td><td>−0,26</td></tr>\n<tr><td>3 / 11</td><td>c6d4</td><td>−0,08</td><td>−0,08</td><td>−0,32</td><td>−3,59</td><td>−0,24</td></tr>\n<tr><td>3 / 14</td><td>f1h3</td><td>+0,78</td><td>+0,78</td><td>+0,67</td><td>−3,37</td><td>−0,11</td></tr>\n<tr><td>3 / 17</td><td>g8f6</td><td>+0,56</td><td>+0,56</td><td>+0,30</td><td>−4,43</td><td>−0,26</td></tr>\n<tr><td>3 / 20</td><td>a4a5</td><td>−0,44</td><td>−0,44</td><td>−0,81</td><td>−3,70</td><td>−0,37</td></tr>\n<tr><td>3 / 23</td><td>b5b4</td><td>+2,36</td><td>+2,36</td><td>+1,79</td><td>−4,10</td><td>−0,57</td></tr>\n</tbody></table></div>\n<p>В 24 из 24 случаев при одинаковом горизонте разница равна нулю. При 4 → 4 максимальный рост составил 0,10. На меньшей глубине 3 → 3 порог 0,15 превышен в 10 позициях из 24 против 24 из 24 раньше. Новые тактические ответы могут менять оценку. При разборе сравниваются варианты одной итерации.</p>\n<details><summary>Партии для повторения теста</summary><p>Один поток, одна основная линия, 16 МБ, без ограничения времени. Позиции отсчитываются от стандартного старта. Запись ходов в координатах.</p><p><code>b2b4 e7e6 c2c3 d8h4 d1b3 b7b5 g1f3 h4e4 d2d3 e4g6 f3e5 g6f5 e5f3 b8c6 e2e4 f5g4 c1g5 f8d6 h2h3 g4h5 g2g4 h5g6 b1a3 c8a6 h3h4 d6b4 c3b4 h7h5 b3c3 h5g4 h4h5 g6h7</code></p><p><code>f2f3 g7g5 b1c3 f8g7 c3d5 c7c6 a2a3 h7h6 f3f4 f7f5 d5c7 d8c7 g2g4 f5g4 d2d4 c6c5 d1d2 g7d4 g1h3 g4h3 f1h3 b7b5 h3g2 c7f4 g2a8 f4e5 a1b1 g8f6 d2d3 e8g8 h2h4 d4b2</code></p><p><code>g1h3 c7c5 g2g3 d8a5 b1c3 d7d6 h1g1 b8c6 a2a4 a7a6 e2e4 e8d8 f2f4 c8h3 b2b4 a5b4 f1h3 b4d4 e1e2 g7g6 c1b2 b7b5 h3g2 b5a4 a1a4 c5c4 g1f1 e7e6 g2h1 h7h6 b2a3 h8h7</code></p></details>\n<h2>Авторство и лицензия</h2>\n<p>Rechess — original concept and project by Valikozavr (2026).<br>Original project: <a href=\"https://rechess.valikozavr.chatgpt.site/\" target=\"_blank\" rel=\"noopener\">https://rechess.valikozavr.chatgpt.site/</a></p>\n<p>Rechess 1.1 распространяется по <a href=\"https://github.com/valikozavr-dev/Rechess/blob/v1.1/LICENSE\" target=\"_blank\" rel=\"noopener\">GNU GPL v3.0</a> с <a href=\"https://github.com/valikozavr-dev/Rechess/blob/v1.1/ATTRIBUTION.md\" target=\"_blank\" rel=\"noopener\">условиями указания авторства по разделу 7(b)</a>. Игра предоставляется без гарантий. <a href=\"https://github.com/valikozavr-dev/Rechess/tree/v1.1\" target=\"_blank\" rel=\"noopener\">Исходный код</a>.</p>\n";
 "use strict";
 const units=Object.create(null);
 units["moves.mjs"]=(()=>{
@@ -374,7 +384,7 @@ function attacked(p,j,s){
 }
 const threat=(p,s=p.s)=>attacked(p,king(p,s),-s)
 const captured=(p,m)=>p.b[m.e??m.b]
-function moves(p,from=-1){
+function moves(p,from=-1,tactical=false){
  const out=[],{b,s,c,ep}=p
  for(let a=from<0?0:from;a<(from<0?64:from+1);a++){
   const t=b[a]*s
@@ -385,7 +395,7 @@ function moves(p,from=-1){
     else out.push({a,b:j,e})
    }
    const f=a+s*8
-   if(b[f]===0){
+   if(b[f]===0&&(!tactical||f<8||f>=56)){
     push(f)
     if((a>>3)===(s>0?1:6)&&!b[f+s*8])push(f+s*8)
    }
@@ -398,10 +408,10 @@ function moves(p,from=-1){
   }else{
    for(const line of rays[a][t])for(const j of line){
     if(b[j]*s>0)break
-    out.push({a,b:j})
+    if(!tactical||b[j])out.push({a,b:j})
     if(b[j])break
    }
-   if(t===K&&a===(s>0?4:60)){
+   if(!tactical&&t===K&&a===(s>0?4:60)){
     if(c.includes(s>0?'K':'k')&&b[a+3]===s*R&&!b[a+1]&&!b[a+2])out.push({a,b:a+2,r:a+3})
     if(c.includes(s>0?'Q':'q')&&b[a-4]===s*R&&!b[a-1]&&!b[a-2]&&!b[a-3])out.push({a,b:a-2,r:a-4})
    }
@@ -522,9 +532,48 @@ function tickMove(c,s,now=Date.now()){
 
 return {START,reasons,result,phase,validRights,fen,parse,effectiveEP,key,adjudicate,san,seed,advance,replay,sideIndex,clockAt,tickMove}
 })();
+units["strength.mjs"]=(()=>{
+// The outer two settings extrapolate beyond the rated opponents.
+const ratings=[400,1050,1320,1600,1790,2110,2800]
+const limits=[
+ // depth, ms, nodes, candidates (0 = all), chance of sampling, temperature, jitter
+ [1,90,180,0,1,490,180],
+ [1,100,320,0,.93,185,65],
+ [2,240,650,0,.78,80,35],
+ [3,500,1800,12,.65,42,20],
+ [5,1100,6200,6,.34,15,8],
+ [8,3500,24000,2,.04,4,2],
+ [14,8000,800000,1,0,1,0]
+]
+function eloOf(g){return Number.isInteger(g.elo)&&g.elo>=400&&g.elo<=2800?g.elo:ratings[g.level]}
+function nearestLevel(elo){
+ let n=1
+ for(let i=2;i<=5;i++)if(Math.abs(elo-ratings[i])<Math.abs(elo-ratings[n]))n=i
+ return n
+}
+function strength(elo){
+ const e=Math.max(400,Math.min(2800,Math.round(elo)))
+ let i=1
+ while(ratings[i]<e)i++
+ const t=(e-ratings[i-1])/(ratings[i]-ratings[i-1])
+ const [depth,time,nodes,pv,rate,noise,jitter]=limits[i].map((hi,k)=>{
+  const lo=limits[i-1][k]
+  if(t===0)return lo
+  if(t===1)return hi
+  if(k===3&&lo===0)return 0
+  if(k===2||k===5)return lo*Math.pow(hi/lo,t)
+  return lo+(hi-lo)*t
+ })
+ return {depth:Math.round(depth),time:Math.round(time),nodes:Math.round(nodes),pv:Math.round(pv),rate,noise,jitter}
+}
+const presets=[null,...ratings.slice(1,6).map(strength)]
+
+return {ratings,eloOf,nearestLevel,strength,presets}
+})();
 units["store.mjs"]=(()=>{
 const {START,replay,fen,parse,adjudicate,reasons,result,clockAt}=units["core.mjs"];
-const defaults={sound:true,volume:45,theme:'dark',board:'iris',set:'classic',coords:true,hints:true,motion:true,auto:false,premove:true,depth:5,time:1300,hash:8,threads:1,pv:3}
+const {ratings,nearestLevel,eloOf}=units["strength.mjs"];
+const defaults={sound:true,volume:45,theme:'dark',board:'iris',set:'classic',coords:true,hints:true,motion:true,auto:false,premove:true,autoQueen:true,preDelay:0,preHighlight:true,depth:8,time:15000,hash:8,threads:1,pv:3}
 function prefs(){
  try{return {...defaults,...JSON.parse(localStorage.getItem('rechess.prefs')||'{}')}}catch{return {...defaults}}
 }
@@ -533,7 +582,9 @@ const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
 function fresh(cfg){
  const {initial=START,mode='bot',me=1,level=3,base=600,inc=0}=cfg
  const h=replay(initial)
- return {id:uid(),date:Date.now(),mode,me,level,initial:fen(h[0].p),clock:{base,inc,left:[base*1000,base*1000],start:0},steps:[],times:[],end:h[0].end,review:null}
+ const customBot=!!cfg.customBot,elo=customBot?eloOf(cfg):ratings[level]
+ const bot=mode==='bot'?{customBot,elo}:{}
+ return {id:uid(),date:Date.now(),mode,me,level:bot.customBot?nearestLevel(elo):level,...bot,initial:fen(h[0].p),clock:{base,inc,left:[base*1000,base*1000],start:0},steps:[],times:[],end:h[0].end,review:null}
 }
 let db
 function open(){
@@ -559,6 +610,9 @@ const restore=games=>tx(s=>{for(let g of games)s.put(g)})
 function encode(g){
  const h=replay(g.initial,g.steps),v=result(g.end?.w),c=g.clock
  const tags={Event:'Rechess',Variant:'Rechess',Date:new Date(g.date).toISOString().slice(0,10).replaceAll('-','.'),SetUp:1,FEN:g.initial,TimeControl:c.base?c.base+'+'+c.inc:'-',Mode:g.mode,Player:g.me,Level:g.level,Termination:g.end?.why||'open',Result:v}
+ if(g.mode==='bot'&&g.elo!=null){
+  tags.BotElo=g.elo;tags[g.me===1?'BlackElo':'WhiteElo']=g.elo
+ }
  const meta={...g,steps:undefined,clock:{...c,left:clockAt(c,h.at(-1).p.s),start:0}}
  const data=btoa(encodeURIComponent(JSON.stringify(meta)))
  return Object.entries(tags).map(([k,v])=>'['+k+' "'+v+'"]').join('\n')+'\n\n'+h.slice(1).map((t,i)=>(h[i].p.s>0?h[i].p.f+'. ':i?'':h[i].p.f+'... ')+t.name+' {[%uci '+t.code+']'+t.tags.map(x=>' [%event '+x+']').join('')+'}').join(' ')+' '+v+'\n{[%rechess '+data+']}\n'
@@ -567,6 +621,9 @@ const validTime=v=>Number.isFinite(v)&&v>=0&&v<=1e12
 function validate(g){
  const bad=()=>{throw Error('Некорректная запись партии Rechess')}
  if(!g||!['bot','local'].includes(g.mode)||![1,-1].includes(g.me)||![1,2,3,4,5].includes(g.level)||!Array.isArray(g.steps)||!g.steps.every(u=>typeof u==='string'&&/^[a-h][1-8][a-h][1-8][qkrbn]?$/.test(u)))bad()
+ if(g.elo!=null&&(!Number.isInteger(g.elo)||g.elo<400||g.elo>2800))bad()
+ if(g.customBot!=null&&(typeof g.customBot!=='boolean'||g.customBot&&(g.mode!=='bot'||g.elo==null)))bad()
+ if(g.paired!=null&&(typeof g.paired!=='boolean'||g.paired&&g.mode!=='local'))bad()
  const h=replay(g.initial,g.steps),last=h.at(-1)
  if(g.end&&(!Object.hasOwn(reasons,g.end.why)||![0,1,-1].includes(g.end.w)))bad()
  if(last.end&&(last.end.why!==g.end?.why||last.end.w!==g.end?.w))bad()
@@ -674,15 +731,71 @@ const face=(bot=false,n=3)=>'<span class="avatar '+(bot?'bot':'human')+'" style=
 
 return {icon,brand,piece,face}
 })();
+units["premoves.mjs"]=(()=>{
+const {P,Q,K,king,moves,moveBoard,threat}=units["moves.mjs"];
+
+// Advance our own pieces only. No speculative move ever modifies real history,
+// clocks, castling rights or the real en-passant target.
+function candidates(q,a,planning=false){
+ const out=moves(q,a)
+ if(!planning||q.b[a]!==q.s*P)return out
+ const s=q.s,y=a>>3
+ for(const dx of [-1,1]){
+  if((a&7)+dx<0||(a&7)+dx>7)continue
+  const b=a+8*s+dx
+  if(q.b[b]!==0||out.some(m=>m.b===b))continue
+  // The opponent may just have advanced two squares beside this pawn.
+  if(y===(s>0?4:3)&&!q.b[a+dx]&&q.b[b+8*s]===-s*P){
+   out.push({a,b,epPlan:true});continue
+  }
+  // Conditional diagonal capture, including a capture on the last rank.
+  if(moves({...q,s:-s,ep:-1}).some(m=>m.b===b))out.push(b<8||b>=56?{a,b,p:Q}:{a,b})
+ }
+ return out
+}
+function project(p,s,queue){
+ let q={...p,s,ep:-1}
+ for(const item of queue){
+  if(q.b[item.a]!==item.piece)continue
+  const m=candidates(q,item.a,true).find(x=>x.b===item.b&&(!x.p||x.p===Q))
+  if(m)q={...moveBoard(q,m),s,ep:-1}
+ }
+ return q
+}
+function enqueue(p,s,queue,action){
+ const q=project(p,s,queue),m=candidates(q,action.a,true).find(m=>m.b===action.b)
+ if(!m)return false
+ queue.push({a:m.a,b:m.b,piece:q.b[m.a],rook:m.r,promote:!!m.p})
+ return true
+}
+function resolvePre(p,item){
+ if(!item||p.b[item.a]!==item.piece)return []
+ return moves(p,item.a).filter(m=>{
+  if(m.b!==item.b||m.r!==item.rook||!!m.p!==item.promote)return false
+  if(king(p)>=0||m.p===K)return true
+  const next=moveBoard(p,m)
+  return king(next)<0||threat(next)
+ })
+}
+
+return {candidates,project,enqueue,resolvePre}
+})();
 units["board.mjs"]=(()=>{
 const {piece}=units["graphics.mjs"];
-const {king,threat,moves,sq,index,K}=units["moves.mjs"];
+const {king,threat,sq,index,K,Q}=units["moves.mjs"];
+const {candidates,project}=units["premoves.mjs"];
 const el=document.getElementById('board')
 const names=['','Пешка','Конь','Слон','Ладья','Ферзь','Король']
-let opt,sel=-1,marks=[],drag=null,ghost=null,choice=null,opts=[],right,aim
-function resetBoard(){sel=-1;opts=[];marks=[];choice=null;clearDrag()}
-function clearDrag(){drag=null;right=null;aim=null;ghost?.remove();ghost=null;el.querySelector('.origin')?.classList.remove('origin')}
-const cell=i=>el.querySelector('[data-i="'+i+'"]')
+let opt,sel=-1,marks=[],drag=null,ghost=null,opts=[],right,aim,pointer=null
+function resetBoard(){sel=-1;opts=[];marks=[];clearDrag()}
+function clearDrag(){
+ const id=pointer
+ pointer=null;drag=null;right=null;aim=null
+ ghost?.remove();ghost=null
+ el.querySelector('.origin')?.classList.remove('origin')
+ if(id!=null&&el.hasPointerCapture(id))el.releasePointerCapture(id)
+}
+const cell=i=>cells[i]
 const pos=i=>[(opt.flip?7-(i&7):i&7),(opt.flip?i>>3:7-(i>>3))]
 function hit(e){
  const r=el.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*8/r.width),y=Math.floor((e.clientY-r.top)*8/r.height)
@@ -697,31 +810,68 @@ function arrow([a,b,c]){
 }
 function overlay(){
  const svg=el.querySelector('.arrows')
- if(svg)svg.innerHTML=[...(opt.arrows||[]),...marks,...(aim?[aim]:[])].map(arrow).join('')
+ if(svg)svg.innerHTML=[...(opt.arrows||[]),...(opt.prefs.preHighlight?opt.pre.map(m=>[m.a,m.b,'#d84123']):[]),...marks,...(aim?[aim]:[])].map(arrow).join('')
 }
 function highlight(){
  for(const c of el.querySelectorAll('.sq')){
   const i=+c.dataset.i,m=opts.find(x=>x.b===i)
   c.classList.toggle('selected',sel===i)
   c.classList.toggle('possible',!!m&&opt.prefs.hints)
-  c.classList.toggle('capture',!!m&&!!(opt.p.b[i]||m.e!=null))
+  c.classList.toggle('capture',opt.prefs.hints&&!!m&&!!(opt.board.b[i]||m.e!=null||m.epPlan))
+ }
+}
+const cells=new Array(64),drawn=new Array(64)
+function makeGrid(flip){
+ // The grid is replaced only when the board is turned. The capture target
+ // is always the same parent, independent of any moving or captured piece.
+ const tiles=[]
+ for(let n=0;n<64;n++){
+  const i=flip?n^7:n^56
+  const tile=document.createElement('button')
+  tile.setAttribute('role','gridcell')
+  tile.dataset.i=String(i)
+  tile.className='sq '+(((i&7)+(i>>3))%2?'light':'dark')
+  cells[i]=tile;tiles.push(tile)
+ }
+ const layer=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ layer.setAttribute('class','arrows');layer.setAttribute('viewBox','0 0 800 800')
+ el.replaceChildren(...tiles,layer);drawn.fill(null)
+}
+function syncSquares(o){
+ const danger=[1,-1].filter(s=>threat(o.p,s)).map(s=>king(o.p,s))
+ for(let i=0;i<64;i++){
+  const v=o.board.b[i],c=cells[i],prev=drawn[i]
+  const nums=o.pre.length?badges(o.pre,i):''
+  if(!prev||prev.v!==v||prev.set!==o.prefs.set||prev.coords!==o.prefs.coords||prev.nums!==nums){
+   const [x,y]=pos(i)
+   let html=''
+   if(o.prefs.coords)html+=(x===0?'<i>'+sq(i)[1]+'</i>':'')+(y===7?'<i class="file">'+sq(i)[0]+'</i>':'')
+   if(v)html+=piece(v,o.prefs.set)
+   c.innerHTML=html+nums
+   c.setAttribute('aria-label',sq(i)+(v?' '+names[Math.abs(v)]+(v>0?' белых':' чёрных'):''))
+   drawn[i]={v,set:o.prefs.set,coords:o.prefs.coords,nums}
+  }
+  c.classList.toggle('last',o.last?.a===i||o.last?.b===i)
+  c.classList.toggle('pre',o.prefs.preHighlight&&o.pre.some(m=>m.a===i||m.b===i))
+  c.classList.toggle('threat',danger.includes(i))
  }
 }
 function renderBoard(o,animate=false){
- const old=opt
- if(o.p!==opt?.p||o.editor!==opt.editor||o.flip!==opt.flip){resetBoard()}
- opt=o
- let str='',danger=[1,-1].filter(s=>threat(o.p,s)).map(s=>king(o.p,s))
- for(let n=0;n<64;n++){
-  let i=o.flip?(7-n%8)+8*(n>>3):n%8+8*(7-(n>>3)),v=o.p.b[i]
-  const [x,y]=pos(i)
-  str+='<button role="gridcell" data-i="'+i+'" aria-label="'+sq(i)+(v?' '+names[Math.abs(v)]+(v>0?' белых':' чёрных'):'')+'" class="sq '+((x+y)%2?'dark':'light')+([o.last?.a,o.last?.b].includes(i)?' last':'')+([o.pre?.a,o.pre?.b].includes(i)?' pre':'')+(danger.includes(i)?' threat':'')+'">'
-  if(o.prefs.coords)str+=(x===0?'<i>'+sq(i)[1]+'</i>':'')+(y===7?'<i class="file">'+sq(i)[0]+'</i>':'')
-  if(v)str+=piece(v,o.prefs.set)
-  str+='</button>'
+ const old=opt,turned=!old||o.flip!==old.flip
+ o.planning=!!o.side&&o.p.s!==o.side
+ o.board=o.planning?project(o.p,o.side,o.pre):o.p
+ if(turned||old.editor!==o.editor||old.side!==o.side||o.editor){
+  resetBoard()
+ }else if(old.p!==o.p||o.signature!==old.signature){
+  if(right)clearDrag()
+  marks=[];aim=null
+  const stillHere=i=>i>=0&&old.board.b[i]===o.board.b[i]&&o.board.b[i]*o.side>0
+  if((drag?.can&&!stillHere(drag.i))||(sel>=0&&!stillHere(sel)))resetBoard()
+  else if(sel>=0)opts=candidates(o.board,sel,o.planning)
  }
- el.innerHTML=str+'<svg class="arrows" viewBox="0 0 800 800"></svg>'
- highlight();overlay()
+ opt=o
+ if(turned)makeGrid(o.flip)
+ syncSquares(o);highlight();overlay()
  if(animate&&old&&o.last&&o.prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const {a,b,p,r,e}=o.last,take=old.p.b[e??b]
   const slide=(f,t)=>{const [x,y]=pos(f),[u,v]=pos(t)
@@ -741,16 +891,21 @@ function renderBoard(o,animate=false){
   }
  }
 }
+function badges(queue,i){
+ const nums=[]
+ queue.forEach((m,n)=>{if(m.b===i)nums.push('<b class="preNum" data-pre="'+n+'" title="Отменить премув '+(n+1)+'">'+(n+1)+'</b>')})
+ return nums.length?'<span class="preNums">'+nums.join('')+'</span>':''
+}
 function select(i){
- const {p,side}=opt
- sel=i;opts=i<0?[]:moves(p.s===side?p:{...p,s:side,ep:-1},i)
+ sel=i;opts=i<0?[]:candidates(opt.board,i,opt.planning)
  highlight()
 }
 function go(i,how){
- const options=opts.filter(m=>m.b===i)
+ const options=opts.filter(m=>m.b===i||m.r===i)
  if(!options.length)return false
  select(-1)
- if(options.length===1)opt.onMove(options[0],how)
+ if(opt.planning)opt.onMove(options.find(m=>m.p===Q)||options[0],how)
+ else if(options.length===1)opt.onMove(options[0],how)
  else opt.onPromotion(options,how)
  return true
 }
@@ -759,33 +914,42 @@ function click(i){
  if(opt.editor){opt.onEdit(i);return}
  if(!opt.side)return
  marks=[];overlay()
- if(sel===i)select(-1)
- else if(!go(i,true))select(opt.p.b[i]*opt.side>0?i:-1)
+ if(sel!==i&&go(i,true))return
+ const n=opt.pre.findIndex(m=>m.a===i||m.b===i)
+ if(n>=0&&(sel===i||opt.board.b[i]*opt.side<=0)){select(-1);opt.cancelPre(n);return}
+ select(sel!==i&&opt.board.b[i]*opt.side>0?i:-1)
 }
 el.oncontextmenu=e=>e.preventDefault()
 el.onpointerdown=e=>{
- if(!opt||!e.isPrimary||e.button===1)return
+ if(!opt||!e.isPrimary||e.button===1||pointer!=null)return
  const i=hit(e);if(i<0)return
- e.preventDefault();el.setPointerCapture(e.pointerId)
+ e.preventDefault()
  if(e.button===2){
   if(opt.editor){opt.onEdit(i,0);return}
-  right=[i,i,e.shiftKey?'#ffbe47':e.ctrlKey?'#cc3548':'#168963'];opt.cancelPre?.();return
+  if(opt.pre.length){resetBoard();opt.cancelPre();return}
+  pointer=e.pointerId;el.setPointerCapture(pointer)
+  right=[i,i,e.shiftKey?'#ffbe47':e.ctrlKey?'#cc3548':'#168963'];return
  }
+ const badge=e.target.closest('[data-pre]')
+ if(badge){resetBoard();opt.cancelPre(+badge.dataset.pre);return}
  if(!opt.side&&!opt.editor)return
- const movable=opt.editor?opt.p.b[i]:opt.p.b[i]*opt.side>0
+ const movable=opt.editor?opt.p.b[i]:opt.board.b[i]*opt.side>0&&!opts.some(m=>m.r===i)
+ pointer=e.pointerId;el.setPointerCapture(pointer)
  drag={i,x:e.clientX,y:e.clientY,prev:sel,can:movable}
  if(movable&&!opt.editor){marks=[];overlay();select(i)}
 }
 el.onpointermove=e=>{
+ if(e.pointerId!==pointer)return
  if(right){aim=[right[0],hit(e),right[2]];overlay();return}
  if(!drag?.can)return
  if(!ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4){
-  ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=piece(opt.p.b[drag.i],opt.prefs.set)
+  ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=piece(opt.board.b[drag.i],opt.prefs.set)
   ghost.style.width=el.clientWidth/8+'px';el.append(ghost);cell(drag.i).classList.add('origin')
  }
  if(ghost){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}
 }
 el.onpointerup=e=>{
+ if(e.pointerId!==pointer)return
  const i=hit(e)
  if(right){
   const [a,,c]=right;let j=marks.findIndex(v=>v[0]===a&&v[1]===i)
@@ -794,11 +958,14 @@ el.onpointerup=e=>{
  }
  if(!drag)return
  const {i:a,prev,can}=drag,moved=!!ghost;clearDrag()
- if(moved){if(opt.editor)opt.moveEdit(a,i);else if(!go(i,'drag'))select(-1)}
+ if(moved){if(opt.editor){if(i>=0)opt.moveEdit(a,i)}else if(!go(i,'drag'))select(-1)}
  else if(opt.editor||!can)click(i)
- else if(prev===a)select(-1)
+ else if(prev===a)click(a)
 }
-el.onpointercancel=()=>{clearDrag();overlay()}
+el.onpointercancel=el.onlostpointercapture=e=>{
+ if(e.pointerId!==pointer)return
+ clearDrag();select(-1);overlay()
+}
 el.onclick=e=>{if(e.detail===0&&e.target.closest('.sq'))click(+e.target.closest('.sq').dataset.i)}
 el.ondragstart=()=>false
 function cancel(){resetBoard();highlight();overlay();opt?.cancelPre?.()}
@@ -946,6 +1113,7 @@ const {landscape}=units["landscape.mjs"];
 const {K,sq,king,color,threat,moves}=units["moves.mjs"];
 const {phase,clockAt,sideIndex,reasons,result,START,fen,validRights}=units["core.mjs"];
 const {epChoices}=units["editor.mjs"];
+const {ratings,eloOf}=units["strength.mjs"];
 const $=s=>document.querySelector(s)
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(op,title,ic='',cls='',attr='')=>`<button class="btn ${cls}" data-op="${op}" ${attr}>${ic?icon(ic):''}${title}</button>`
@@ -962,21 +1130,35 @@ const levels=['','Начальная','Лёгкая','Средняя','Слож�
 const bots=['','Искра','Миро','Нокс','Вега','Оникс']
 const times=[['60:0','Пуля  ·  1 мин'],['120:1','Пуля  ·  2 + 1'],['180:0','Блиц  ·  3 мин'],['180:2','Блиц  ·  3 + 2'],['300:0','Блиц  ·  5 мин'],['300:3','Блиц  ·  5 + 3'],['600:0','Рапид  ·  10 мин'],['900:10','Рапид  ·  15 + 10'],['3600:0','Классика  ·  60 мин'],['5400:30','Классика  ·  90 + 30'],['0:0','Без ограничения'],['custom','Своё время']]
 const tc=c=>c.base?((c.base%60?c.base+' с':(c.base/60)+' мин')+(c.inc?' + '+c.inc+' с':'')):'Без времени'
+function botName(g){
+ return g.customBot?'Бот '+eloOf(g):bots[g.level]
+}
+function botTitle(g){
+ return botName(g)+(g.customBot?' Elo':' · ≈'+eloOf(g)+' Elo')
+}
+function botControls(cfg){
+ const custom=cfg.customBot
+ const heading='<span>'+(custom?'Свой бот · Elo':bots[cfg.level]+' · '+levels[cfg.level].toLowerCase())+'</span>'+btn('customBot',custom?'Уровни':'Свой бот','','link accent')
+ const choices=[1,2,3,4,5].map(i=>btn('level:'+i,i+'<small>≈'+ratings[i]+'</small>','',cfg.level===i?'choice':'','aria-label="Уровень '+i+' · '+bots[i]+', около '+ratings[i]+' Elo" title="'+bots[i]+' · '+levels[i]+'"')).join('')
+ const range='<div class="row eloControl"><input type="range" aria-label="Сила бота" data-change="botElo" min="400" max="2800" step="1" value="'+cfg.elo+'">'+number('botElo',cfg.elo,400,2800,'Elo бота')+'</div>'
+ return field(heading,(custom?range:'<div class="levels">'+choices+'</div>')+'<small class="eloNote">Elo примерный, по партиям ботов Rechess.</small>')
+}
 function setup(cfg,p,hasCustom){
  const bot=cfg.mode==='bot',c=cfg.me
  return hero('Новая партия',btn('rules','Правила игры','book','link'))+
  `<div class="body setup"><div class="modes">${btn('mode:bot','С ботом','bot',bot?'chosen':'')}${btn('mode:local','Вдвоём','users',bot?'':'chosen')}</div>
- ${bot?field('Сложность бота<span class="accent">'+levels[cfg.level]+'</span>',`<div class="levels">${[1,2,3,4,5].map(i=>btn('level:'+i,i,'',cfg.level===i?'choice':'','aria-label="Уровень '+i+'"')).join('')}</div>`):toggle('auto','Переворачивать после хода',p.auto)}
+ ${bot?botControls(cfg):toggle('auto','Переворачивать после хода',p.auto)}
  ${field('Контроль времени',sel('timeControl',times,cfg.control,'clock','Контроль времени')+(cfg.control==='custom'?`<div class="row compact"><label>Минуты ${number('minutes',cfg.minutes,0,720,'Минуты')}</label><label>Секунды ${number('seconds',cfg.seconds,0,59,'Секунды')}</label><label>Бонус, с ${number('bonus',cfg.bonus,0,600,'Бонус')}</label></div>`:''))}
  ${field(bot?'Цвет фигур':'Фигуры снизу',`<div class="colors">${[[1,'Белые'],[0,'Случайно'],[-1,'Чёрные']].map(([v,n])=>btn('side:'+v,(v?piece(v*K):'<span class="split">'+piece(6)+piece(-6)+'</span>')+n,'',c===v?'choice':'')).join('')}</div>`)}
  ${field('Начальная позиция',sel('startpos',[[0,'Стандартная'],...(hasCustom?[[1,'Из редактора']]:[]),[2,'Задать в редакторе…'],[3,'Вставить FEN…']],cfg.initial===START?0:1,'board','Начальная позиция'))}
- ${btn('start','Играть','play','primary big')}</div>`
+ ${btn('start',bot?'Играть':'Играть за одной доской','play','primary big')}
+ ${bot?'':'<div class="row equal">'+btn('host','Создать приглашение')+btn('join','Ввести код')+'</div><small>Для игры на двух устройствах в одной сети. Цвет и время выбирает создатель приглашения.</small>'}</div>`
 }
-const nameFor=(g,s)=>g.mode==='local'?(s===1?'Игрок 1':'Игрок 2'):s===g.me?'Вы':bots[g.level]
+const nameFor=(g,s)=>g.paired?(s===g.me?'Вы':'Соперник'):g.mode==='local'?(s===1?'Игрок 1':'Игрок 2'):s===g.me?'Вы':botTitle(g)
 function player(g,s,prefs,h,below,active,playing,displayTime){
  const bot=g.mode==='bot'&&s!==g.me
  const taken=h.filter(t=>t.take*s<0).map(t=>t.take).sort((a,b)=>Math.abs(a)-Math.abs(b))
- return `<div class="person">${face(bot,g.level)}<div class="who"><div>${nameFor(g,s)}${bot?'<small class="badge">Бот · Ур. '+g.level+'</small>':''}</div>${taken.length?'<div class="taken">'+taken.map(v=>piece(v,prefs.set)).join('')+'</div>':'<small>'+color(s)+'</small>'}</div></div>
+ return `<div class="person">${face(bot,g.level)}<div class="who"><div>${bot?botName(g):nameFor(g,s)}${bot?'<small class="badge">'+(g.customBot?'Elo':'≈'+eloOf(g)+' Elo')+'</small>':''}</div>${taken.length?'<div class="taken">'+taken.map(v=>piece(v,prefs.set)).join('')+'</div>':'<small>'+color(s)+'</small>'}</div></div>
  <div class="row">${below?tools():''}<span data-clock="${s}" class="clock ${playing&&active?'turn':''}">${icon('clock',19)}<b>${timeText(displayTime)}</b></span></div>`
 }
 const tools=()=>tool('flip','Перевернуть доску','flip')+tool('fullscreen','Полный экран','full')
@@ -996,16 +1178,17 @@ function table(h,cursor,review){
  return '<div class="moves">'+(html||'<div class="emptyMoves">'+icon('board',36)+'<span>Здесь появятся ходы партии</span></div>')+'</div>'
 }
 const grades={Brilliant:['Гениальный','!!'],Great:['Отличный','!'],Best:['Лучший','★'],Excellent:['Превосходный','✓'],Good:['Хороший',''],Book:['Дебютный',''],Inaccuracy:['Неточность','?!'],Mistake:['Ошибка','?'],Blunder:['Грубая ошибка','??'],'Missed Win':['Упущенная победа','×']}
-function gamePanel(g,h,cursor,busy){
+function gamePanel(g,h,cursor,busy,connected,pre=[]){
  const t=h[cursor],p=t.p,ph=phase(p),now=cursor===h.length-1,e=g.end,after=!e&&ph!=='-'
- let label=e?verdict(e):!now?'Просмотр партии':busy?'Бот думает…':g.mode==='bot'&&p.s===g.me?'Ваш ход':p.s===1?'Ход белых':'Ход чёрных'
+ let label=e?verdict(e):!now?'Просмотр партии':busy?'Бот думает…':g.paired&&!connected?'Связь прервана':(g.mode==='bot'||g.paired)&&p.s===g.me?'Ваш ход':p.s===1?'Ход белых':'Ход чёрных'
  return `<div class="body live">${e?hero(label,'<p>'+reasons[e.why]+' · '+result(e.w)+'</p>'):`<div class="spread"><h2><span class="disc ${p.s<0?'black':''}"></span> ${label}</h2>${tool('rules','Правила игры','book')}</div>`}
  ${after?`<div class="after"><b>${icon('Afterlife')} Посмертная фаза</b><p>${ph==='w'?'Белые':'Чёрные'} потеряли короля. Для продолжения нужна угроза или коронация. Взятие второго короля даёт ничью.</p></div>`:''}
- <div class="spread"><b>Ходы</b><small>${tc(g.clock)} · ${g.mode==='bot'?'С ботом':'Вдвоём'}</small></div>
+ <div class="spread"><b>Ходы</b><small>${tc(g.clock)} · ${g.paired?'Два устройства':g.mode==='bot'?'С ботом':'Вдвоём'}</small></div>
+ ${pre.length?'<div class="row wrap"><small>Премувы</small>'+pre.map((m,i)=>btn('unqueue:'+i,(i+1)+'. '+sq(m.a)+'–'+sq(m.b)+' ×','','subtle','title="Отменить премув"')).join('')+'</div>':''}
  ${table(h,cursor)}${historyNav(cursor,h.length-1)}
  ${t.tags.length?'<div class="row wrap">'+tags(t.tags)+'</div>':''}
- ${e?btn('review','Разбор партии','chart','primary')+'<div class="row equal">'+btn('rematch','Реванш','flip')+btn('new','Новая игра','plus')+'</div>':!now?btn('goto:'+(h.length-1),'К текущему ходу','play','primary'):`<div class="row equal">${btn('draw','Ничья','equal','',busy?'disabled':'')}${btn('resign','Сдаться','flag')}</div>`}
- ${!e?btn('new','Новая партия','plus','subtle'):''}</div>`
+ ${e?btn('review','Разбор партии','chart','primary')+'<div class="row equal">'+(g.paired?'':btn('rematch','Реванш','flip'))+btn('new','Новая игра','plus')+'</div>':g.paired&&!connected?btn('oneBoard','Продолжить за одной доской','users','primary'):!now?btn('goto:'+(h.length-1),'К текущему ходу','play','primary'):`<div class="row equal">${btn('draw','Ничья','equal','',busy?'disabled':'')}${btn('resign','Сдаться','flag')}</div>`}
+ ${!e&&(!g.paired||!connected)?btn('new','Новая партия','plus','subtle'):''}</div>`
 }
 function editorPanel(ed,p){
  const q=ed.p
@@ -1023,7 +1206,11 @@ function settings(p){
  return `<div class="stack">${field('Тема',sel('theme',[['dark','Тёмная'],['light','Светлая']],p.theme,'sun'))}
  ${field('Доска',sel('board',[['iris','Лаванда'],['pine','Шалфей'],['oak','Орех'],['sky','Океан'],['ash','Графит']],p.board,'board'))}
  ${field('Фигуры',sel('set',[['classic','Rechess · Классика'],['modern','Rechess · Геометрия']],p.set))}
- ${toggle('coords','Координаты',p.coords)}${toggle('hints','Подсвечивать ходы',p.hints)}${toggle('motion','Анимация ходов',p.motion)}${toggle('premove','Предварительные ходы',p.premove)}${toggle('auto','Переворот в игре вдвоём',p.auto)}
+ ${toggle('coords','Координаты',p.coords)}${toggle('hints','Подсвечивать ходы',p.hints)}${toggle('motion','Анимация ходов',p.motion)}<h3>Премувы и превращения</h3>
+ ${toggle('premove','Разрешить премувы',p.premove)}${toggle('preHighlight','Подсветка премувов',p.preHighlight)}
+ ${field('Задержка премува, мс',number('preDelay',p.preDelay,0,5000,'Задержка премува в миллисекундах'))}
+ ${toggle('autoQueen','Всегда превращать в ферзя',p.autoQueen)}
+ <small>При возможности коронации фигуру нужно выбрать вручную. Премувы доступны против бота и на двух устройствах. За одной доской они отключены. Нажмите номер, чтобы убрать один ход. Правая кнопка или Esc очищают очередь.</small>${toggle('auto','Переворот в игре вдвоём',p.auto)}
  ${toggle('sound','Звуки',p.sound)}<label class="spread">Громкость <input type="range" min="0" max="100" data-change="volume" value="${p.volume}"></label>
  <h3>Движок</h3>${engineControls(p)}${btn('ok','Готово','','primary')}</div>`
 }
@@ -1031,19 +1218,23 @@ function engineControls(p){
  return `<div class="row equal compact">${field('Глубина',number('depth',p.depth,1,16,'Глубина'))}${field('Время, мс',number('time',p.time,50,30000,'Время поиска'))}</div><div class="row equal compact">${field('Потоки',sel('threads',Array.from({length:Math.min(navigator.hardwareConcurrency||1,4)},(_,i)=>[i+1,i+1]),p.threads))}${field('Кеш, МБ',sel('hash',[2,4,8,16,32,64].map(v=>[v,v]),p.hash))}${field('Варианты',sel('pv',[1,2,3,4,5].map(v=>[v,v]),p.pv))}</div>`
 }
 
-return {$,esc,btn,tool,toggle,sel,field,number,hero,nav,header,levels,bots,tc,setup,nameFor,player,tools,timeText,tags,verdict,historyNav,table,grades,gamePanel,editorPanel,settings,engineControls}
+return {$,esc,btn,tool,toggle,sel,field,number,hero,nav,header,levels,bots,tc,botName,botTitle,setup,nameFor,player,tools,timeText,tags,verdict,historyNav,table,grades,gamePanel,editorPanel,settings,engineControls}
 })();
 units["evaluate.mjs"]=(()=>{
 const {P,N,B,R,Q,K,threat,king,rays}=units["moves.mjs"];
 const values=[0,100,310,330,505,935,0]
-// We store a signed material and square table in 13 consecutive blocks of 64 i32.
-// The kernel evaluates sum(table[(board[i]+6)*64+i]); board bytes start at 0.
-const table=new Int32Array(13*64)
+const weight=[0,0,1,1,2,4,0],passBonus=[0,4,8,18,34,70,151,0]
+// Signed midgame table and endgame corrections, mirrored vertically by colour.
+const table=new Int32Array(13*64),delta=new Int16Array(13*64)
 for(let t=-6;t<=6;t++)for(let i=0;i<64;i++){
- const y=t>0?i>>3:7-(i>>3),x=i&7,d=Math.abs(3.5-x)+Math.abs(3.5-y)
- const bonus=[0,y*7+Math.round(10*(4-d)),Math.round(35-13*d),Math.round(22-6*d),y===6?23:y*2,Math.round(5-2*d),y===0&&[1,2,6].includes(x)?32:-y*8][Math.abs(t)]
- table[(t+6)*64+i]=Math.sign(t)*(values[Math.abs(t)]+bonus)
+ const y=t>0?i>>3:7-(i>>3),x=i&7,d=Math.abs(3.5-x)+Math.abs(3.5-y),k=Math.abs(t)
+ const mid=[0,5*y+6*(4-d),30-11*d,17-5*d,y===6?18:y,3-1.5*d-(y>1?25:0),y===0&&[1,2,6].includes(x)?30:-y*9][k]
+ const late=[0,6*y+2*(4-d),19-7*d,17-4*d,2*y,6-2*d,35-11*d][k]
+ const j=(t+6)*64+i
+ table[j]=Math.sign(t)*(values[k]+Math.round(mid))
+ delta[j]=Math.sign(t)*(Math.round(late)-Math.round(mid))
 }
+function squareGain(v,a,b){return Math.sign(v)*(table[64*(v+6)+b]-table[64*(v+6)+a])}
 let kernel,buf
 try{
  // (module (memory (export "mem") 1) (func (export "eval") (result i32) (local i32 i32) ...))
@@ -1058,12 +1249,15 @@ function material(b,js=false){
  if(kernel&&!js){buf.set(b);return kernel()}
  let v=0;for(let i=0;i<64;i++)v+=table[(b[i]+6)*64+i];return v
 }
+// Always from the perspective of the player about to move.
 function evaluate(p){
- let n=material(p.b),mob=0
  const b=p.b
+ let n=material(b),late=0,phase=0,mob=0,home=0
  for(let i=0;i<64;i++){
-  const t=Math.abs(b[i]);if(!t)continue
-  const s=Math.sign(b[i])
+  const v=b[i];if(!v)continue
+  const t=Math.abs(v),s=Math.sign(v)
+  if((t===N||t===B)&&(i>>3)===(s>0?0:7))home++
+  phase+=weight[t];late+=delta[(v+6)*64+i]
   if(t===P){
    let pass=true,stack=false
    for(let j=i+8*s;j>=0&&j<64;j+=8*s){
@@ -1071,116 +1265,250 @@ function evaluate(p){
     if(b[j]===-s||((j&7)>0&&b[j-1]===-s)||((j&7)<7&&b[j+1]===-s))pass=false
    }
    const y=s>0?i>>3:7-(i>>3)
-   if(pass)n+=s*[0,5,10,24,44,90,180,0][y]
-   if(stack)n-=s*17
+   if(pass)n+=s*passBonus[y]
+   if(stack)n-=s*15
    if(y===6&&king(p,s)<0&&!b[i+s*8])n+=260*s
   }else if(t!==K){
    for(const line of rays[i][t])for(const j of line){if(s*b[j]<=0)mob+=s;if(b[j])break}
   }
  }
+ phase=Math.min(24,phase)
  for(const s of [1,-1]){
   if(king(p,s)<0)n-=s*465
-  else if(threat(p,s))n-=s*(s===p.s?58:290)
+  else if(threat(p,s))n-=s*(s===p.s?12:32)
  }
- return (n+mob*3)*p.s
+ // Round only after switching perspective so half-centipawn ties mirror exactly.
+ return Math.round((n+mob*1.5+late*(24-phase)/24)*p.s+phase*Math.min(23,14+home*3)/24)||0
 }
 
-return {values,hasWasm,material,evaluate}
+return {values,squareGain,hasWasm,material,evaluate}
 })();
 units["engine.mjs"]=(()=>{
-const {moves,moveBoard,king,threat,captured,uci,findMove,K}=units["moves.mjs"];
+const {moves,moveBoard,king,threat,captured,uci,rays,P,N,B,R,Q,K}=units["moves.mjs"];
 const {adjudicate,key,san}=units["core.mjs"];
-const {evaluate,values,hasWasm}=units["evaluate.mjs"];
+const {evaluate,values,hasWasm,squareGain}=units["evaluate.mjs"];
+const {presets}=units["strength.mjs"];
 const WIN=30000
-const levels=[
- null,{depth:1,time:100,noise:205},{depth:2,time:240,noise:80},{depth:3,time:500,noise:30},{depth:5,time:1100,noise:9},{depth:12,time:3500,noise:0}]
-const val=t=>t===K?20000:values[t]
-const salt=(()=>{let seed=894574;return Array.from({length:68*16},()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0})})()
+const levels=presets
+const INF=40000,val=t=>t===K?20000:values[t]
+const token=m=>m.a*64+m.b+4096*(m.p||0)
+const relative=(q,m)=>(m.a^(q.s<0?56:0))*64+(m.b^(q.s<0?56:0))
 function hash(k){
  let h=0
- for(let i=0;i<64;i++)h^=salt[i*16+((k.charCodeAt(i)+6)&15)]
- for(let i=64;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619)
+ for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619)
  return h>>>0
 }
-function priority(p,m){
- return val(Math.abs(captured(p,m)))*15-(captured(p,m)?val(Math.abs(p.b[m.a]))*.1:0)+(m.p?m.p===K?20000:val(m.p):0)+(m.r!=null?130:0)
+// Static exchange estimate is for ordering only. A king capture has to go
+// through adjudicate and the afterlife search, even when SEE dislikes it.
+function least(b,j,s){
+ let a=-1,t=7
+ for(const ray of rays[j][N])if(b[ray[0]]===s*N){a=ray[0];t=N;break}
+ for(let d=0;d<8;d++){
+  const ray=rays[j][Q][d]
+  for(let i=0;i<ray.length;i++){
+   const x=ray[i],v=b[x]*s
+   if(!v)continue
+   if(v>0&&v<t&&(v===Q||v===(d<4?R:B)||!i&&(v===K||v===P&&d>=4&&(x>>3)+s===(j>>3)))){
+    if(v===P)return x
+    a=x;t=v
+   }
+   break
+  }
+ }
+ return a
 }
+function see(p,m){
+ const b=p.b.slice(),j=m.b,g=[val(Math.abs(captured(p,m)))+(m.p?val(m.p)-100:0)]
+ b[m.a]=0;if(m.e!=null)b[m.e]=0
+ let victim=m.p||Math.abs(p.b[m.a]),s=-p.s
+ while(victim!==K){
+  const a=least(b,j,s);if(a<0)break
+  const t=Math.abs(b[a]),prom=t===P&&(j<8||j>55)
+  g.push(val(victim)+(prom?values[Q]-100:0)-g.at(-1))
+  victim=prom?Q:t;b[a]=0;s=-s
+ }
+ for(let i=g.length-1;i;i--)g[i-1]=Math.min(g[i-1],-g[i])
+ return g[0]
+}
+const leaf=(score,terminal)=>({score,pv:[],terminal})
+const endScore=(e,s,n)=>e.w?e.w*s*(WIN-n):0
 function search(p,opts={},report=null){
- const start=performance.now(),ms=opts.time??500,depth=opts.depth||3,deadline=start+ms
- const prior=opts.keys||[key(p)],counts=new Map()
+ const start=performance.now(),deadline=start+(opts.time??500),depth=opts.depth||3
+ const prior=opts.keys?.length?opts.keys:[key(p)],counts=new Map()
  let memory=0
- for(const k of prior){counts.set(k,(counts.get(k)||0)+1);memory=(memory+hash(k))>>>0}
- const limit=Math.floor((opts.hash||2)*1048576/512),cache=new Map()
- let nodes=0,iteration=1,results=[],reached=0,cut=Symbol()
- const root=moves(p).filter((_,i)=>i%(opts.parts||1)===(opts.part||0))
- const endScore=(e,s,n)=>e.w?e.w*s*(WIN-n):0
+ for(const k of prior.slice(-p.h-1)){counts.set(k,(counts.get(k)||0)+1);memory=(memory+hash(k))>>>0}
+ const limit=Math.max(32,Math.floor((opts.hash||2)*1048576/600)),cache=new Map()
+ const killers=[],history=new Int32Array(4096),cut=Symbol(),maxNodes=opts.nodes||Infinity
+ const baseCounts=new Map(counts),firstLimit=Math.max(2048,Math.min(12000,maxNodes))
+ let nodes=0,iteration=1,results=[],reached=0,compact=false
+ const root=moves(p).sort((a,b)=>relative(p,a)-relative(p,b)).filter((_,i)=>i%(opts.parts||1)===(opts.part||0))
  const end=adjudicate(p,null,counts.get(key(p)),opts.parts>1?undefined:root)
  if(end||!root.length)return {lines:[],nodes:0,depth:0,ms:0,score:end?endScore(end,p.s,0):null,wasm:hasWasm}
- function descend(q,m,d,alpha,beta,n,extra,mem){
-  const r=moveBoard(q,m),k=key(r),count=(counts.get(k)||0)+1,e=adjudicate(r,q,count)
+ const want=Math.min(root.length,opts.pv||root.length)
+ function order(q,list,n,hint){
+  const pair=killers[n]||[]
+  for(const m of list){
+   const take=Math.abs(captured(q,m)),v=q.b[m.a],id=token(m),idx=relative(q,m)
+   let rank
+   if(id===hint)rank=2e6
+   else if(take===K||m.p===K)rank=1e6
+   else if(m.p)rank=5e5+val(m.p)+val(take)
+   else if(take){
+    const gain=val(take)-val(Math.abs(v))
+    rank=(gain>=0||see(q,m)>=0?2e5:-2e5)+16*val(take)-val(Math.abs(v))
+   }else rank=(id===pair[0]?8e4:id===pair[1]?7e4:0)+history[idx]+squareGain(v,m.a,m.b)+(m.r!=null?50:0)
+   m.o=rank*8192-idx
+  }
+  return list.sort((a,b)=>b.o-a.o)
+ }
+ function child(q,m,d,alpha,beta,n,extra,mem,synthetic,prepared){
+  const r=prepared||moveBoard(q,m)
   nodes++
-  if(iteration>1&&!(nodes&127)&&performance.now()>=deadline)throw cut
+  const timed=!(nodes&127)&&performance.now()>=deadline
+  if(iteration>1?nodes>maxNodes||timed:!compact&&(nodes>firstLimit||timed))throw cut
+  const k=key(r),count=(counts.get(k)||0)+1
+  const e=adjudicate(r,q,synthetic?1:count)
   if(e)return {score:-endScore(e,r.s,n)||0,pv:[m],terminal:e.why}
-  counts.set(k,count)
-  const v=visit(r,d,-beta,-alpha,n,extra,k,mem)
-  if(count===1)counts.delete(k);else counts.set(k,count-1)
+  if(!synthetic)counts.set(k,count)
+  const v=visit(r,d,-beta,-alpha,n,extra,k,mem,synthetic,true)
+  if(!synthetic){if(count===1)counts.delete(k);else counts.set(k,count-1)}
   return {score:-v.score||0,pv:[m,...v.pv],terminal:v.terminal}
  }
- function visit(q,d,alpha,beta,n,extra,k,mem){
-  const absent=king(q)<0
-  let best={score:-40000,pv:[]},list,tk,nextMem=mem
-  if(d<=0){
-   if(!absent)best={score:evaluate(q),pv:[]}
-   if(extra<=0&&!absent)return best
-   const danger=threat(q,-q.s)
-   if(!absent&&!danger&&best.score>=beta)return best
-   if(!absent)alpha=Math.max(alpha,best.score)
-   list=moves(q)
-   if(!absent)list=list.filter(m=>m.p||Math.abs(captured(q,m))===K||extra>1&&captured(q,m))
-   if(!list.length)return best
-  }else{
-   tk=k+':'+q.h+':'+mem+':'+d
-   const hit=cache.get(tk);if(hit)return hit
-   nextMem=q.h===0?hash(k):(mem+hash(k))>>>0
-   list=moves(q)
-   if(!list.length)return {score:evaluate(q),pv:[]}
+ function visit(q,d,alpha,beta,n,extra,k,mem,synthetic,canNull){
+  const absent=king(q)<0,otherGone=king(q,-q.s)<0,danger=!absent&&threat(q)
+  const normal=!absent&&!otherGone&&!danger&&!threat(q,-q.s)
+  const quiet=d<=0,low=alpha,pv=beta-alpha>1
+  let best=leaf(-INF),next=mem,entry
+  if(quiet){
+   if(iteration===1&&compact&&extra>=2&&!absent)return leaf(evaluate(q))
+   // Never pass in lieu of a required reply. In particular, the last capture
+   // of a king still grants an answer at the tactical search boundary.
+   if(!absent&&!danger){
+    best=leaf(evaluate(q))
+    if(best.score>=beta||extra>=10)return best
+    alpha=Math.max(alpha,best.score)
+   }else if(!absent&&extra>=(otherGone?2:5))return leaf(evaluate(q))
+  }else if(!synthetic){
+   next=((q.h?mem:0)+hash(k))>>>0
+   entry=cache.get(k)
+   if(entry&&entry.d===d&&entry.n===n&&entry.h===q.h&&entry.mem===next){
+    if(!entry.bound||entry.bound>0&&entry.v.score>=beta||entry.bound<0&&entry.v.score<=alpha)return entry.v
+   }
+   // No pass in a royal race, pawn ending, repeat, or near a draw. Never
+   // accept a null PV. Verify the bound with actual moves and null disabled.
+   if(canNull&&!pv&&normal&&d>=4&&Math.abs(beta)<26000&&q.h<80&&counts.get(k)===1&&q.ep<0&&
+      q.b.filter(v=>v*q.s>=N&&v*q.s<=Q).length>=2&&evaluate(q)>=beta){
+    const pass={...q,s:-q.s,ep:-1}
+    const probe=visit(pass,d-3,-beta,1-beta,n+1,extra,'',0,true,false)
+    if(-probe.score>=beta){
+     const check=visit(q,d-1,beta-1,beta,n,extra,k,mem,false,false)
+     if(check.score>=beta&&Math.abs(check.score)<29000)return check
+    }
+   }
   }
-  let low=alpha
-  for(const m of list)m.o=priority(q,m)
-  list.sort((a,b)=>b.o-a.o)
+  const list=moves(q,-1,quiet&&!absent&&!danger)
+  if(!list.length)return best.score===-INF?leaf(evaluate(q)):best
+  order(q,list,n,entry?.hint)
+  let i=0,ignored=false,failed=false
   for(const m of list){
-   const v=descend(q,m,d-1,alpha,beta,n+1,extra-(d<=0),nextMem)
+   const isQuiet=!m.p&&m.r==null&&!captured(q,m)
+   const r=moveBoard(q,m)
+   if(quiet&&normal&&!m.p&&m.o<0&&Math.abs(captured(q,m))!==K&&!threat(r)&&!threat(r,-r.s)){
+    // Only losing non-royal swaps in a quiet node, without a new king threat.
+    if(see(q,m)<-80)continue
+   }
+   if(absent&&m.p!==K&&Math.abs(captured(q,m))!==K&&!threat(r)){
+    // All failed afterlife replies lose in exactly one ply. Keep one witness.
+    if(failed)continue
+    failed=true
+   }
+   if(quiet&&danger&&threat(r,-r.s)&&!m.p&&Math.abs(captured(q,m))!==K){
+    // At the horizon prefer a defence, counter-capture, counter-threat or
+    // potential rebirth. Retain a representative quiet king sacrifice.
+    if(isQuiet&&extra>=2&&ignored)continue
+    if(isQuiet&&!(Math.abs(q.b[m.a])===P&&(m.b<16||m.b>=48))&&!threat(r)){
+     if(ignored)continue
+     ignored=true
+    }
+   }
+   const reduce=d>=4&&i>=4&&normal&&isQuiet&&!threat(r)&&!threat(r,-r.s)&&
+    !(Math.abs(q.b[m.a])===P&&(m.b<16||m.b>=48))&&!killers[n]?.includes(token(m))
+   const go=(depth,high)=>child(q,m,depth,alpha,high,n+1,extra+Number(quiet),next,synthetic,r)
+   let v
+   if(!i||quiet)v=go(d-1,beta)
+   else{
+    if(reduce)v=go(d-2-Number(i>=10&&d>=5&&!pv),alpha+1)
+    if(!v||v.score>alpha)v=go(d-1,alpha+1)
+    if(v.score>alpha&&v.score<beta&&pv)v=go(d-1,beta)
+   }
+   i++
    if(v.score>best.score)best=v
    if(best.score>alpha)alpha=best.score
-   if(alpha>=beta)break
+   if(alpha>=beta){
+    if(!quiet&&isQuiet&&!synthetic){
+     const id=token(m),idx=relative(q,m)
+     if(killers[n]?.[0]!==id)killers[n]=[id,killers[n]?.[0]]
+     history[idx]+=Math.round(d*d*(1-history[idx]/32000))
+    }
+    break
+   }
   }
-  if(tk&&best.score>low&&best.score<beta&&cache.size<limit)cache.set(tk,best)
+  if(!quiet&&!synthetic&&(!entry||entry.d<=d)){
+   if(cache.size>=limit&&!entry){
+    // Evict a batch to keep long analyses bounded without discarding every PV.
+    let left=Math.ceil(limit/8)
+    for(const id of cache.keys()){cache.delete(id);if(!--left)break}
+   }
+   cache.set(k,{d,n,h:q.h,mem:next,bound:best.score<=low?-1:best.score>=beta?1:0,v:best,hint:token(best.pv[0])})
+  }
   return best
  }
  function pack(){return {lines:results,depth:reached,nodes,ms:Math.round((performance.now()-start)*10)/10,wasm:hasWasm}}
- let order=root.slice().sort((a,b)=>priority(p,b)-priority(p,a))
+ let ordered=order(p,root.slice(),0)
  for(;iteration<=depth;iteration++){
-  cache.clear()
   try{
-   const done=[]
-   for(const m of order){
-    const v=descend(p,m,iteration-1,-40000,40000,1,iteration===1?1:2,memory)
-    done.push({...v,code:uci(m)})
+   const done=[],rest=[]
+   for(const m of ordered){
+    const code=uci(m),last=results.find(l=>l.code===code)
+    let margin=last&&iteration>=3?22:INF,center=margin===INF?0:last.score
+    const floor=done.length<want?-INF:done.at(-1).score
+    let a=Math.max(floor,center-margin),b=Math.min(INF,Math.max(a+1,center+margin)),v
+    if(!last&&floor>-INF)b=floor+1
+    for(;;){
+     v=child(p,m,iteration-1,a,b,1,0,memory,false)
+     if(v.score<=a&&a>floor){margin*=2;a=Math.max(floor,v.score-margin)}
+     else if(v.score>=b&&b<INF){margin*=2;b=Math.min(INF,v.score+margin)}
+     else break
+    }
+    if(v.score<=floor){rest.push(m);continue}
+    done.push({...v,code});done.sort((a,b)=>b.score-a.score)
+    if(done.length>want)rest.push(done.pop().pv[0])
    }
-   results=done.sort((a,b)=>b.score-a.score)
-   reached=iteration;order=results.map(v=>v.pv[0])
+   results=done;reached=iteration;ordered=[...results.map(v=>v.pv[0]),...rest]
    if(report)report(pack())
-   if(performance.now()>=deadline||Math.abs(results[0].score)>=WIN-iteration&&iteration>=2&&!opts.full)break
-  }catch(e){if(e!==cut)throw e;break}
+   if(performance.now()>=deadline||nodes>=maxNodes||Math.abs(results[0].score)>=WIN-iteration&&iteration>=2&&!opts.full)break
+  }catch(e){
+   if(e!==cut)throw e
+   if(iteration!==1||compact)break
+   // Never publish a partial root. On a tactical explosion, restart every
+   // candidate with the same shorter quiescence, still including recaptures.
+   compact=true;counts.clear()
+   for(const [k,v] of baseCounts)counts.set(k,v)
+   iteration--
+  }
  }
  return pack()
 }
 function botMove(r,level,random=Math.random){
- const a=r.lines,noise=levels[level].noise
+ const a=r.lines,config=typeof level==='number'?levels[level]:level
  if(!a.length)return null
- if(!noise||a[0].score>29000||a.length===1)return a[0]
- const w=a.map(v=>Math.exp(Math.max(-100,(v.score-a[0].score)/noise)))
- let x=random()*w.reduce((a,b)=>a+b,0)
+ if(a.length===1||a[0].score>29000||random()>=config.rate)return a[0]
+ // Keep the engine's real grades intact. Noise affects the bot's choice only.
+ const w=a.map(v=>{
+  const jitter=(random()+random()-1)*config.jitter
+  return Math.exp(Math.max(-100,(v.score-a[0].score+jitter)/config.noise))
+ })
+ let x=random()*w.reduce((sum,v)=>sum+v,0)
  return a.find((_,i)=>(x-=w[i])<=0)||a[0]
 }
 function lineText(p,line){
@@ -1189,7 +1517,7 @@ function lineText(p,line){
  return {code:line.code,text:text.join(' '),score:line.score*p.s}
 }
 
-return {WIN,levels,search,botMove,lineText}
+return {WIN,levels,see,search,botMove,lineText}
 })();
 units["classify.mjs"]=(()=>{
 const {phase,san}=units["core.mjs"];
@@ -1257,14 +1585,17 @@ units["review.mjs"]=(()=>{
 const {icon}=units["graphics.mjs"];
 const {color,king,findMove}=units["moves.mjs"];
 const {phase}=units["core.mjs"];
-const {btn,tool,table,historyNav,grades,tags,engineControls,esc,sel}=units["ui.mjs"];
+const {botTitle,btn,tool,table,historyNav,grades,tags,engineControls,esc,sel}=units["ui.mjs"];
 const {mean,pct,sideReviews}=units["classify.mjs"];
 const {lineText}=units["engine.mjs"];
 const score=x=>x==null?'—':Math.abs(x)>29000?x>0?'1–0':'0–1':(x>0?'+':'')+(x/100).toFixed(2)
 const density=x=>50+49*Math.tanh(x/560)
 function metrics(r){return r?`Глубина ${r.depth} · ${r.nodes.toLocaleString('ru')} поз. · ${Math.round(r.nodes*1000/Math.max(.1,r.ms)).toLocaleString('ru')} поз/с`:''}
+function point(rev,i){
+ return i?rev?.[i-1]?.after:rev?.[0]?.before
+}
 function graph(rev,i){
- const values=[rev[0].before,...rev.map(x=>x.after)],points=values.map((v,n)=>n*400/rev.length+','+(100-density(v))).join(' ')
+ const values=Array.from({length:rev.length+1},(_,n)=>point(rev,n)),points=values.map((v,n)=>n*400/rev.length+','+(100-density(v))).join(' ')
  return `<div class="plot" id="plot" title="Выберите момент партии"><svg viewBox="0 0 400 100" preserveAspectRatio="none"><polygon points="0,100 ${points} 400,100" fill="#eae5f7"/><path d="M0 50H400" stroke="#917da9" stroke-dasharray="4 4"/><polyline points="${points}" stroke="#a584ed" stroke-width="2" fill="none"/><path d="M${400*i/rev.length} 0v100" stroke="#ea883d" stroke-width="3"/></svg></div>`
 }
 function distribution(rev){
@@ -1279,6 +1610,7 @@ function panel(st,pr){
  const lines=calc?.lines.map(l=>lineText(p,l))||[]
  const position=phase(p)!=='-'?'<div class="tag">'+icon('Afterlife',17)+' '+(phase(p)==='w'?'Белые без короля':phase(p)==='b'?'Чёрные без короля':'Оба короля взяты')+'</div>':''
  let html=`<div class="body analysis"><div class="spread"><h2>${branch?'Вариант':g?'Разбор партии':'Анализ позиции'}</h2>${tool('settings','Настройки поиска','slide')}</div>${position}`
+ if(g?.mode==='bot')html+='<small>'+botTitle(g)+' · '+color(-g.me)+'</small>'
  if(summary){
   html+=`<div class="spread">${[1,-1].map(s=>`<span>${color(s)} <b>${pct(mean(sideReviews(h,review,s).map(x=>x.acc)))}</b></span>`).join('')}</div>`+graph(review,i)
   if(graded){
@@ -1296,26 +1628,27 @@ function panel(st,pr){
   html+=`<div id="result" class="stack">${calcHTML(calc,p,pr)}${h[i].end?'<b>Вариант завершён</b>':''}</div>`
  }
  if(busy){
-  html+=`<div class="stack"><small id="progressLabel">${progress===null?'Поиск…':'Разобрано '+progress+' из '+n+' ходов'}</small><progress id="progress" ${progress===null?'':'value="'+progress+'" max="'+n+'"'}></progress>${btn('stop','Остановить','close')}</div>`
+  html+=`<div class="stack"><small id="progressLabel">${progress===null?(st.infinite?'Бесконечный анализ…':'Поиск…'):'Разобрано '+progress+' из '+n+' ходов'}</small><progress id="progress" ${progress===null?'':'value="'+progress+'" max="'+n+'"'}></progress>${btn('stop','Остановить','close')}</div>`
+  if(!summary&&progress===null&&!st.infinite)html+=btn('infinite','Бесконечный анализ','play')
  }else{
   if(g&&!branch&&n)html+=`<div class="row">${sel('quick',[[1,'Быстрый'],[0,'Глубокий']],+quick,'','Режим анализа')}${btn('scan',summary?'Пересчитать':'Разобрать','chart','primary','style="flex:1"')}</div>`
-  if(!summary&&!h[i].end)html+=btn('eval','Оценить позицию','chart','primary')
+  if(!summary&&!h[i].end)html+=btn('eval','Оценить позицию','chart','primary')+btn('infinite','Бесконечный анализ','play')
  }
  if(!summary)html+='<small>Передвигайте фигуры, чтобы проверить продолжение. Оценки указаны за белых.</small>'
- html+=`<details><summary>Параметры поиска</summary><div class="stack">${engineControls(pr)}<small>Быстрый разбор ограничен глубиной 3 и 180 мс на позицию. Глубокий использует заданные пределы.</small></div></details><div class="row equal">${btn('editHere','В редактор','pen')}${btn('method','Методика','book')}</div></div>`
+ html+=`<details><summary>Параметры поиска</summary><div class="stack">${engineControls(pr)}<small>Быстрый разбор ограничен глубиной 4 и 350 мс на позицию. Глубокий использует заданные пределы.</small></div></details><div class="row equal">${btn('editHere','В редактор','pen')}${btn('method','Методика','book')}</div></div>`
  return html
 }
 function calcHTML(r,p,pr){
  return r?`<small>${metrics(r)} · ${r.wasm?'WASM':'JS'}</small>${variations(r.lines.map(x=>lineText(p,x)),pr.pv)}`:''
 }
 
-return {score,density,metrics,distribution,variations,panel,calcHTML}
+return {score,density,metrics,point,distribution,variations,panel,calcHTML}
 })();
 units["pages.mjs"]=(()=>{
 const {icon}=units["graphics.mjs"];
 const {king,color}=units["moves.mjs"];
 const {replay,reasons,result}=units["core.mjs"];
-const {btn,tool,hero,bots,nameFor,tc,verdict,tags}=units["ui.mjs"];
+const {btn,tool,hero,botTitle,nameFor,tc,verdict,tags}=units["ui.mjs"];
 const {lessons,puzzles}=units["lessons.mjs"];
 const {mean,pct}=units["classify.mjs"];
 const {distribution}=units["review.mjs"];
@@ -1329,11 +1662,14 @@ function profile(records){
  const title='<h1>Статистика</h1>'
  if(!games.length)return title+empty('Завершите первую партию, чтобы увидеть результаты.','stats')
  let win=0,loss=0,saved=0,rebirth=0,after=0
- const by=Array.from({length:6},()=>[0,0,0])
+ const by=new Map()
  for(const g of games){
   const h=replay(g.initial,g.steps),s=g.mode==='bot'?g.me:1,score=g.end.w*s
   if(score>0)win++;if(score<0)loss++
-  if(g.mode==='bot')by[g.level][1-score]++
+  if(g.mode==='bot'){
+   const label=botTitle(g),count=by.get(label)||[0,0,0]
+   count[1-score]++;by.set(label,count)
+  }
   if(score>=0&&h.some(t=>king(t.p,s)<0))saved++
   let chain=false
   for(let i=1;i<h.length;i++){
@@ -1346,7 +1682,7 @@ function profile(records){
   }
  }
  const n=games.length
- return `<div class="stack">${title}<small>Завершённые партии на этом устройстве. В играх вдвоём учитываются результаты первого игрока (белые).</small><div class="kpis">${[[n,'Партий'],[win,'Побед'],[loss,'Поражений'],[n-win-loss,'Ничьих'],[pct(mean(rev.map(v=>v.acc))),'Точность'],[rebirth,'Коронаций'],[after,'Посмертных серий'],[saved,'Спасённых партий'],[rev.filter(x=>x.grade==='Brilliant').length,'Гениальных ходов'],[rev.filter(x=>x.grade==='Great').length,'Отличных ходов']].map(([v,n])=>'<div><b>'+v+'</b><small>'+n+'</small></div>').join('')}</div><h3>Игра против ботов</h3>${by.map(([a,b,c],i)=>a+b+c?'<div class="spread"><b>'+bots[i]+' · Ур. '+i+'</b><span>Победы '+a+' · Ничьи '+b+' · Поражения '+c+'</span></div>':'').join('')||'<small>Партий с ботами пока нет.</small>'}<h3>Качество ходов</h3>${distribution(rev)||'<small>Для оценки точности запустите разбор завершённой партии.</small>'}${btn('history','История партий','history')}</div>`
+ return `<div class="stack">${title}<small>Завершённые партии на этом устройстве. В играх вдвоём учитываются результаты первого игрока (белые).</small><div class="kpis">${[[n,'Партий'],[win,'Побед'],[loss,'Поражений'],[n-win-loss,'Ничьих'],[pct(mean(rev.map(v=>v.acc))),'Точность'],[rebirth,'Коронаций'],[after,'Посмертных серий'],[saved,'Спасённых партий'],[rev.filter(x=>x.grade==='Brilliant').length,'Гениальных ходов'],[rev.filter(x=>x.grade==='Great').length,'Отличных ходов']].map(([v,n])=>'<div><b>'+v+'</b><small>'+n+'</small></div>').join('')}</div><h3>Игра против ботов</h3>${[...by].map(([label,[a,b,c]])=>a+b+c?'<div class="spread"><b>'+label+'</b><span>Победы '+a+' · Ничьи '+b+' · Поражения '+c+'</span></div>':'').join('')||'<small>Партий с ботами пока нет.</small>'}<h3>Качество ходов</h3>${distribution(rev)||'<small>Для оценки точности запустите разбор завершённой партии.</small>'}${btn('history','История партий','history')}</div>`
 }
 function lessonView(st){
  const a=st.book?puzzles:lessons,n=st.lesson,t=a[n],last=n===a.length-1
@@ -1363,13 +1699,14 @@ function rules(){return `<div class="stack"><p>Короля можно взят�
  <h3>После потери короля</h3><p>Заберите второго короля для ничьей. Чтобы продолжить, угрожайте ему после каждого своего хода или превратите пешку в нового короля. Иной ход или отсутствие хода у стороны без короля означает поражение.</p>
  <p>При взятии короля с одновременной коронацией посмертный ход получает соперник. Новый король не может рокироваться.</p>
  <p>Мата и пата нет. Если все доступные поля под боем, ходить всё равно можно. Третье повторение и 50 ходов без взятия или хода пешкой дают ничью.</p>
- <h3>Управление</h3><p>Нажмите на фигуру и клетку или перетащите фигуру. Правой кнопкой рисуйте стрелки и круги. Shift и Ctrl меняют цвет. Esc отменяет пометки и предварительный ход. Клавиша F переворачивает доску.</p>
+ <h3>Управление</h3><p>Нажмите на фигуру и клетку или перетащите фигуру. Правой кнопкой рисуйте стрелки и круги. Shift и Ctrl меняют цвет. Пока соперник думает, можно сделать несколько премувов. Фигуры показывают будущую расстановку. Нажмите номер, чтобы убрать один ход. Правая кнопка или Esc отменяют очередь. Если ход невозможен, вся очередь сбрасывается. Клавиша F переворачивает доску.</p>
  ${btn('learnStart','Пройти обучение','learn','primary')}${btn('method','Документация','book')}</div>`}
-function method(){return `<div class="stack"><p>Rechess оценивает каждый допустимый ход одним локальным движком на общей глубине. Оценка +1 соответствует примерно пешке преимущества белых.</p><p>Точность зависит от потери ожидаемого результата относительно лучшего варианта. Калибровка предварительная, на 192 завершённых партиях ботов. При другом времени поиска оценки могут измениться.</p><p>Гениальный ход требует подтверждённого выигрыша с принятой жертвой. Метки игровых событий считаются отдельно. Дебютная база Rechess пока отсутствует.</p><button data-op="guide" class="accent">Правила, формулы и источники</button>${btn('ok','Закрыть','','primary')}</div>`}
+function method(){return `<div class="stack"><p>Rechess оценивает каждый допустимый ход одним локальным движком на общей глубине. Оценка +1 соответствует примерно пешке преимущества белых.</p><p>Точность зависит от потери ожидаемого результата относительно лучшего варианта. Классификатор ходов калибровался на 192 завершённых партиях ботов. Рейтинг силы ботов вычислен отдельно по 160 партиям. При другом времени поиска оценки могут измениться.</p><p>Гениальный ход требует подтверждённого выигрыша с принятой жертвой. Метки игровых событий считаются отдельно. Дебютная база Rechess пока отсутствует.</p><button data-op="guide" class="accent">Правила, формулы и источники</button>${btn('ok','Закрыть','','primary')}</div>`}
 
 return {archive,profile,lessonView,rules,method}
 })();
 units["pool.mjs"]=(()=>{
+const {moves}=units["moves.mjs"];
 let jobs=[],stop
 function abort(){
  jobs.forEach(w=>w.terminate());jobs=[]
@@ -1378,7 +1715,7 @@ function abort(){
 }
 function run(p,opts,pulse){
  abort()
- const count=Math.max(1,Math.min(opts.threads||1,navigator.hardwareConcurrency||1,4))
+ const count=Math.max(1,Math.min(opts.threads||1,navigator.hardwareConcurrency||1,4,moves(p).length))
  return new Promise((resolve,reject)=>{
   stop=resolve
   const samples=Array.from({length:count},()=>[]),finished=[]
@@ -1386,11 +1723,15 @@ function run(p,opts,pulse){
   function merge(last){
    const sets=samples.map((a,i)=>a.length?a:finished[i]?[finished[i]]:[])
    if(sets.some(a=>!a.length))return
-   const depth=Math.min(...sets.map(a=>a.at(-1).depth||Infinity))
-   const data=sets.map(a=>a.find(x=>x.depth===depth)||a.at(-1))
-   const out={depth:depth===Infinity?0:depth,lines:data.flatMap(x=>x.lines).sort((a,b)=>b.score-a.score),nodes:data.reduce((s,x,i)=>s+(last?finished[i]:x).nodes,0),ms:Math.max(...(last?finished:data).map(x=>x.ms)),wasm:data[0].wasm}
+   const depth=Math.min(...sets.map(a=>a.at(-1).depth))
+   const data=sets.map(a=>a.find(x=>x.depth===depth))
+   if(data.some(x=>!x))return
+   const out={depth,lines:data.flatMap(x=>x.lines).sort((a,b)=>b.score-a.score).slice(0,opts.pv||Infinity),nodes:data.reduce((s,x,i)=>s+(last?finished[i]:x).nodes,0),ms:Math.max(...(last?finished:data).map(x=>x.ms)),wasm:data[0].wasm}
    if(last){stop=null;abort();resolve(out)}
-   else if(depth>shown){shown=depth;pulse?.(out)}
+   else if(depth>shown){
+    shown=depth;pulse?.(out)
+    for(const a of samples)while(a.length>1&&a[1].depth<=shown)a.shift()
+   }
   }
   for(let i=0;i<count;i++){
    const w=new Worker(workerSource)
@@ -1402,12 +1743,69 @@ function run(p,opts,pulse){
     if(data.result)finished[i]=data.result
     merge(finished.filter(Boolean).length===count)
    }
-   w.postMessage({p,opts:{...opts,part:i,parts:count,hash:opts.hash/count}})
+   w.postMessage({p,opts:{...opts,part:i,parts:count,hash:opts.hash/count,nodes:opts.nodes?Math.ceil(opts.nodes/count):undefined}})
   }
  })
 }
 
 return {abort,run}
+})();
+units["peer.mjs"]=(()=>{
+// Local-network WebRTC. Session descriptions are exchanged by the players,
+// never sent to a signalling service or stored in a game record.
+function channel(host,onOpen,onPacket,onClose){
+ if(!globalThis.RTCPeerConnection)throw Error('В этом браузере недоступен WebRTC.')
+ const pc=new RTCPeerConnection({iceServers:[]})
+ let data,closed=false,timer
+ function close(notify=false){
+  if(closed)return
+  closed=true;clearTimeout(timer)
+  data?.close();pc.close()
+  if(notify)onClose()
+ }
+ function attach(c){
+  if(data||c.label!=='rechess'){c.close();return}
+  data=c
+  c.onopen=()=>{if(!closed)onOpen()}
+  c.onclose=c.onerror=()=>close(true)
+  c.onmessage=e=>{
+   if(closed||typeof e.data!=='string'||e.data.length>4096)return
+   try{onPacket(JSON.parse(e.data))}catch{close(true)}
+  }
+ }
+ if(host)attach(pc.createDataChannel('rechess'))
+ else pc.ondatachannel=e=>attach(e.channel)
+ pc.onconnectionstatechange=()=>{
+  clearTimeout(timer)
+  if(pc.connectionState==='failed')close(true)
+  if(pc.connectionState==='disconnected')timer=setTimeout(()=>close(true),12000)
+ }
+ async function local(){
+  await pc.setLocalDescription(host?await pc.createOffer():await pc.createAnswer())
+  if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+   const id=setTimeout(resolve,4500)
+   pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(id);resolve()}}
+  })
+  if(closed)return ''
+  const {type,sdp}=pc.localDescription
+  if(!sdp.includes('a=candidate:'))throw Error('Браузер не нашёл доступную локальную сеть.')
+  return 'RC1.'+btoa(JSON.stringify({type,sdp}))
+ }
+ async function remote(code){
+  try{
+   code=code.trim().replace(/\s/g,'')
+   if(code.length>32768||!code.startsWith('RC1.'))throw Error()
+   const {type,sdp}=JSON.parse(atob(code.slice(4)))
+   if(type!==(host?'answer':'offer')||!/^m=application /m.test(sdp)||/^m=(?!application )/m.test(sdp))throw Error()
+   await pc.setRemoteDescription({type,sdp})
+  }catch{throw Error('Проверьте код второго устройства. Скопируйте его целиком.')}
+ }
+ return {host,local,remote,close,send(packet){
+  if(!closed&&data?.readyState==='open')data.send(JSON.stringify(packet))
+ }}
+}
+
+return {channel}
 })();
 units["app.mjs"]=(()=>{
 const {K,king,threat,color,sq,index,moves,moveBoard,findMove,uci}=units["moves.mjs"];
@@ -1418,13 +1816,16 @@ const {createEditor,place,clean,epChoices,setPhase}=units["editor.mjs"];
 const {lessons,puzzles}=units["lessons.mjs"];
 const {piece,icon}=units["graphics.mjs"];
 const {$,btn,tool,header,player,timeText,setup,gamePanel,editorPanel,tools,settings,grades,tags,hero,tc,verdict,nav}=units["ui.mjs"];
-const {panel,density,metrics,calcHTML,distribution}=units["review.mjs"];
+const {panel,score,point,density,metrics,calcHTML,distribution}=units["review.mjs"];
 const {classify,sideReviews}=units["classify.mjs"];
 const {profile,archive,lessonView,rules,method}=units["pages.mjs"];
 const {abort,run}=units["pool.mjs"];
-const {levels,botMove}=units["engine.mjs"];
-const pr=prefs(),cfg={initial:START,mode:'bot',me:1,level:3,control:'600:0',minutes:10,seconds:0,bonus:0}
-const st={view:'play',g:null,h:replay(START),cursor:0,flip:false,ed:createEditor(),custom:'',pre:null,busy:false,progress:null,calc:null,record:null,quick:true,branch:null,book:0,lesson:0,solved:false,hint:false}
+const {botMove}=units["engine.mjs"];
+const {strength,eloOf,nearestLevel,ratings}=units["strength.mjs"];
+const {resolvePre,enqueue}=units["premoves.mjs"];
+const {channel}=units["peer.mjs"];
+const pr=prefs(),cfg={initial:START,mode:'bot',me:1,level:3,customBot:false,elo:ratings[3],control:'600:0',minutes:10,seconds:0,bonus:0}
+const st={view:'play',g:null,h:replay(START),cursor:0,flip:false,ed:createEditor(),custom:'',pre:[],busy:false,progress:null,calc:null,record:null,quick:true,branch:null,infinite:false,book:0,lesson:0,solved:false,hint:false}
 const endAt=()=>st.h.length-1,here=()=>st.h[st.cursor],task=()=>(st.book?puzzles:lessons)[st.lesson]
 const dialog=$('#modal'),stage=$('#stage'),aside=$('#panel'),page=$('#page')
 let context,timeout,refreshId=0,job=0,promotion=null,records=[],locked=false,storageError=false,thinkTimer
@@ -1456,12 +1857,123 @@ function sound(type){
   a.connect(g);g.connect(context.destination);a.start(t);a.stop(t+len)
  })
 }
+let preTimer,pair,link,offered=false
+const separateSide=g=>g?.mode==='bot'||!!g?.paired
+function clearQueue(n){
+ clearTimeout(preTimer);preTimer=null
+ if(n==null)st.pre=[]
+ else st.pre.splice(n,1)
+}
+function cancelPre(n){
+ if(!st.pre.length&&preTimer==null)return
+ clearQueue(n);resetBoard();draw()
+ if(n!=null&&st.pre.length&&here().p.s===st.g?.me)runPre()
+}
+function runPre(){
+ const g=st.g,p=here().p
+ if(!st.pre.length||!separateSide(g)||p.s!==g.me||!pr.premove||g.end)return
+ const item=st.pre[0]
+ function execute(){
+  preTimer=null
+  if(st.g!==g||here().p!==p||g.end||item!==st.pre[0]||expire())return
+  const options=resolvePre(p,item)
+  if(!options.length){cancelPre();return}
+  st.pre.shift()
+  if(item.promote&&(!pr.autoQueen||options.some(m=>m.p===K))){
+   draw();pickPromotion(options,'pre');return
+  }
+  play(options.find(m=>m.p===5)||options[0],'pre')
+ }
+ if(pr.preDelay>0){preTimer=setTimeout(execute,pr.preDelay);draw()}
+ else execute()
+}
+function closePair(){pair?.close();pair=null}
+function dropLink(){link?.close();link=null;offered=false}
+function disconnect(){
+ const g=st.g
+ dropLink()
+ if(!g?.paired||g.end)return
+ syncClock(true);clearQueue();resetBoard();persist(g);draw()
+ toast('Соединение прервано. Можно продолжить за одной доской.')
+}
+function receive(data){
+ if(!link||!data||typeof data!=='object')return
+ if(data.type==='start'&&!link.host&&!st.g){
+  if(![1,-1].includes(data.me)||!Number.isInteger(data.base)||data.base<0||data.base>43259||!Number.isInteger(data.inc)||data.inc<0||data.inc>600||typeof data.initial!=='string')throw Error()
+  const g=fresh({mode:'local',initial:data.initial,me:data.me,base:data.base,inc:data.inc})
+  if(g.end)throw Error()
+  g.paired=true;openGame(g,true);sound('start');return
+ }
+ const g=st.g
+ if(!g?.paired||g.end||data.ply!==g.steps.length)return
+ const p=st.h.at(-1).p
+ if(data.type==='move'&&p.s===-g.me&&typeof data.code==='string'){
+  const m=findMove(p,data.code)
+  if(!m)throw Error()
+  if(dialog.open&&$('#peerDraw'))close()
+  offered=false
+  play(m,true,data.left)
+ }else if(data.type==='resign')finish({w:g.me,why:'resign'},true,true)
+ else if(data.type==='timeout'&&p.s===-g.me)finish({w:g.me,why:'timeout'},true,true)
+ else if(data.type==='accept'&&offered)finish({w:0,why:'agreement'},true,true)
+ else if(data.type==='offer'&&!dialog.open)modal('Предложение ничьей','<div class="row equal" id="peerDraw">'+btn('ok','Отклонить')+btn('accept','Принять','','primary')+'</div>')
+}
+function pairDialog(host,code=''){
+ const prompt=host?'Отправьте код второму игроку и вставьте его ответ.':code?'Отправьте ответ первому игроку. Оставьте это окно открытым.':'Вставьте приглашение от первого игрока.'
+ modal('Два устройства','<div class="stack"><p>'+prompt+'</p><small>Подключитесь к одной локальной сети. Код содержит параметры соединения. Передавайте его только сопернику. При перезагрузке связь прервётся.</small>'+
+ (code?'<textarea id="pairCode" readonly aria-label="Ваш код" rows="3"></textarea>'+btn('copyPair','Скопировать код','copy'):'')+
+ (host||!code?'<textarea id="pairInput" aria-label="Код соперника" placeholder="Код соперника" rows="3"></textarea>'+btn('connectPair',host?'Соединить':'Получить ответ','','primary'):'<small>Ожидание подключения…</small>')+'</div>')
+ if(code)$('#pairCode').value=code
+}
+async function connectPair(host){
+ closePair()
+ const g=host?configuredGame():null
+ if(host&&!g)return
+ const session=channel(host,()=>{
+  if(pair!==session)return
+  pair=null;link=session
+  if(host){
+   g.paired=true
+   openGame(g,true)
+   session.send({type:'start',initial:g.initial,me:-g.me,base:g.clock.base,inc:g.clock.inc})
+   sound('start')
+  }else close()
+ },receive,()=>{
+  if(link===session)disconnect()
+  if(pair===session){closePair();toast('Нет соединения. Проверьте сеть и создайте новое приглашение.')}
+ })
+ pair=session
+ if(!host)return pairDialog(false)
+ modal('Два устройства','<p>Подготовка приглашения…</p>')
+ try{
+  const code=await session.local()
+  if(pair===session)pairDialog(true,code)
+ }catch(e){
+  if(pair===session){
+   closePair();modal('Два устройства','<p>Браузер не смог создать прямое соединение. Проверьте, что устройства в одной сети и WebRTC доступен.</p>'+btn('ok','Закрыть'))
+  }
+ }
+}
+async function answerPair(){
+ const session=pair
+ if(!session)return
+ await session.remote($('#pairInput').value)
+ if(session.host){
+  if(pair===session)modal('Два устройства','<p>Соединение…</p>')
+ }else{
+  const code=await session.local()
+  if(pair===session)pairDialog(false,code)
+ }
+}
 function modal(title,body){
  dialog.innerHTML=`<div class="spread"><h2>${title}</h2>${tool('ok','Закрыть','close')}</div>${body}`
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
 }
-function close(){dialog.close();promotion=null}
+function close(){
+  if(promotion?.how==='pre'){clearQueue();resetBoard();draw()}
+  closePair();dialog.close();promotion=null
+ }
 function confirmAction(title,msg,action,yes){
  modal(title,`<div class="stack"><p>${msg}</p><div class="row equal">${btn('ok','Отмена')}${btn(action,yes,'','primary')}</div></div>`)
 }
@@ -1480,17 +1992,20 @@ function syncClock(suspend=false){
   g.clock.left=t;g.clock.start=suspend?0:now
  }
 }
-function leave(){
+function leave(keep=false){
+ if(!keep)dropLink()
  if(st.view==='play'&&st.g&&!st.g.end){syncClock(true);persist(st.g)}
- stop();st.pre=null;st.calc=null;st.branch=null;st.record=null;st.hint=false;resetBoard();close()
+ stop();clearQueue();st.calc=null;st.branch=null;st.infinite=false;st.record=null;st.hint=false;resetBoard();close()
 }
 function setH(h,i=h.length-1){st.h=h;st.cursor=i;st.calc=null;resetBoard()}
 function orient(s=cfg.me){
  st.flip=s===-1
- if(st.g&&st.view==='play'&&st.g.mode==='local'&&pr.auto)st.flip=here().p.s<0
+ if(st.g&&st.view==='play'&&st.g.mode==='local'&&!st.g.paired&&pr.auto)st.flip=here().p.s<0
 }
-function openGame(g){
- leave();st.view='play';st.g=g;setH(replay(g.initial,g.steps));orient(g.me)
+function openGame(g,keep=false){
+ leave(keep);st.view='play'
+ if(g.paired&&!keep&&!g.end){g={...g,paired:false};toast('Партия продолжена за одной доской.')}
+ st.g=g;setH(replay(g.initial,g.steps));orient(g.me)
  if(g.clock.base&&!g.end)g.clock.start=Date.now()
  draw();if(!g.end){persist(g);bot()}
 }
@@ -1498,24 +2013,31 @@ function newGame(){
  leave();st.view='play';st.g=null;setH(replay(cfg.initial));orient();draw()
  try{localStorage.setItem('rechess.active','')}catch{}
 }
-function start(){
+function configuredGame(){
  let [base,inc]=cfg.control==='custom'?[60*cfg.minutes+cfg.seconds,cfg.bonus]:cfg.control.split(':').map(Number)
  if(cfg.control==='custom'&&!base)return toast('Задайте начальное время больше нуля.')
  const me=cfg.me||Math.random()<.5&&1||-1
  const g=fresh({...cfg,me,base,inc})
  if(g.end)return toast('В исходной позиции партия уже завершена.')
+ return g
+}
+function start(){
+ const g=configuredGame()
+ if(!g)return
  openGame(g);sound('start')
  if(innerWidth<=910)stage.scrollIntoView({block:'start'})
 }
-function finish(e,redraw=true){
+function finish(e,redraw=true,remote=false){
  const g=st.g;if(!g||g.end)return
- syncClock(true);stop();close();g.end=e;st.pre=null;st.cursor=endAt();persist(g)
+ if(link&&redraw&&!remote)link.send({type:e.why==='agreement'?'accept':e.why,ply:g.steps.length})
+ syncClock(true);stop();close();g.end=e;clearQueue();resetBoard();st.cursor=endAt();persist(g)
  if(redraw){sound('finish');draw()}
 }
 function expire(){
  const g=st.g
  if(st.view!=='play'||!g||g.end||!g.clock.base||!g.clock.start)return false
  const s=st.h.at(-1).p.s
+ if(g.paired&&s!==g.me)return false
  if(clockAt(g.clock,s)[sideIndex(s)]<=0){finish({w:-s,why:'timeout'});return true}
  return false
 }
@@ -1530,49 +2052,58 @@ function tick(){
  }
 }
 setInterval(tick,100)
-function play(m,how=true){
+function play(m,how=true,peerTime=null){
  const g=st.g
  if(!g||g.end||expire())return
  const prev=st.h.at(-1),next=advance(st.h,m),s=prev.p.s
  const clock=tickMove(g.clock,s)
+ if(g.paired&&s!==g.me&&clock.base){
+  if(!Number.isFinite(peerTime)||peerTime<=0||peerTime>(clock.base+(g.steps.length+1)*clock.inc)*1000)throw Error('Некорректное время хода.')
+  clock.left[sideIndex(s)]=peerTime;clock.start=Date.now()
+ }
  if(g.clock.base&&!clock.left[sideIndex(s)]){finish({w:-s,why:'timeout'});return}
  g.clock=clock;g.steps.push(next.code);g.times.push(clock.left.slice());st.h.push(next);st.cursor=endAt()
- if(pr.auto&&g.mode==='local')st.flip=next.p.s<0
+ if(g.paired&&s===g.me){offered=false;link?.send({type:'move',ply:g.steps.length-1,code:next.code,left:clock.left[sideIndex(s)]})}
+ if(pr.auto&&g.mode==='local'&&!g.paired)st.flip=next.p.s<0
  if(next.end)finish(next.end,false);else persist(g)
  sound(next.end?.why==='mutual'?'mutual':next.m.p===K?'rebirth':Math.abs(next.take)===K?'king':next.end?'finish':next.take?'take':'move')
+ // When the reply triggers our immediate premove, avoid displaying a
+ // transient position between the two moves. This also keeps a held
+ // piece on its projected square when another premove is in the queue.
+ if(!g.end&&separateSide(g)&&next.p.s===g.me&&st.pre.length&&!pr.preDelay)return runPre()
  draw(how)
  if(g.end){if(innerWidth<=910)toast(verdict(g.end)+' · '+reasons[g.end.why]);return}
  if(phase(next.p)!=='-'&&innerWidth<=910)toast('Посмертный ход · создайте угрозу, заберите короля или коронуйте пешку')
- if(g.mode==='bot'&&next.p.s===g.me&&st.pre){
-  const queued=findMove(next.p,uci(st.pre));st.pre=null
-  if(queued)return play(queued)
-  draw()
- }
+ if(separateSide(g)&&next.p.s===g.me&&st.pre.length)return runPre()
  bot()
 }
 const workerOpts=(keys,o={})=>({depth:pr.depth,time:pr.time,hash:pr.hash,threads:pr.threads,keys,...o})
 function bot(){
  const g=st.g,p=st.h.at(-1).p
  if(st.view!=='play'||!g||g.end||g.mode!=='bot'||p.s===g.me||st.busy)return
- const ticket=++job,l=levels[g.level],left=g.clock.base?clockAt(g.clock,p.s)[sideIndex(p.s)]:1e8
+ const ticket=++job,l=strength(eloOf(g)),left=g.clock.base?clockAt(g.clock,p.s)[sideIndex(p.s)]:1e8
  const began=Date.now()
  st.busy=true;drawPanel()
- run(p,workerOpts(st.h.map(x=>x.key),{depth:Math.min(l.depth,pr.depth),time:Math.min(l.time,pr.time,Math.max(20,left*.12))})).then(r=>{
+ run(p,workerOpts(st.h.map(x=>x.key),{depth:Math.min(l.depth,pr.depth),time:Math.min(l.time,pr.time,Math.max(20,left*.12)),nodes:l.nodes,pv:l.pv})).then(r=>{
   if(!r||ticket!==job)return
-  const chosen=botMove(r,g.level)
+  const chosen=botMove(r,l)
   if(!chosen){st.busy=false;draw();toast('У бота нет ходов. Автоматического пата нет.');return}
   thinkTimer=setTimeout(()=>{
    if(ticket!==job)return
    st.busy=false
    if(promotion)close()
    play(chosen.code)
-  },Math.max(0,Math.min(390,left*.06)-(Date.now()-began)))
+  },Math.max(0,Math.min(390+l.time*.55,2500,left*.06)-(Date.now()-began)))
  }).catch(e=>{if(ticket===job){st.busy=false;draw();showError(e)}})
 }
 function pickPromotion(options,how){
+ if(st.view==='play'&&how!=='pre'){
+  if(st.g&&here().p.s!==st.g.me&&separateSide(st.g))return tryMove(options[0],how)
+  if(pr.autoQueen&&!options.some(m=>m.p===K))return tryMove(options.find(m=>m.p===5),how)
+ }
  promotion={options,how,p:here().p}
  const s=st.view==='play'&&st.g?.mode==='bot'?st.g.me:here().p.s
- modal('Превращение пешки','<div class="row promote">'+options.map(m=>btn('promote:'+m.p,piece(m.p*s,pr.set),'','','aria-label="'+['','','Конь','Слон','Ладья','Ферзь','Король'][m.p]+'"')).join('')+'</div>'+(options.length===5?'<p class="note">Коронация вернёт вашего короля.</p>':''))
+ modal('Превращение пешки','<div class="row promote">'+options.map(m=>btn('promote:'+m.p,piece(m.p*s,pr.set),'','','aria-label="'+['','','Конь','Слон','Ладья','Ферзь','Король'][m.p]+'"')).join('')+'</div>'+(options.some(m=>m.p===K)?'<p class="note">Коронация вернёт вашего короля.</p>':''))
 }
 function inputSide(){
  const p=here().p,g=st.g
@@ -1580,8 +2111,8 @@ function inputSide(){
  if(st.view==='learn')return st.solved?0:p.s
  if(st.view==='analysis')return p.s
  if(!g)return cfg.mode==='local'||!cfg.me||cfg.me===p.s?p.s:0
- if(g.end||st.cursor!==endAt())return 0
- if(g.mode==='bot')return pr.premove||p.s===g.me?g.me:0
+ if(g.end||st.cursor!==endAt()||g.paired&&!link)return 0
+ if(separateSide(g))return pr.premove||p.s===g.me?g.me:0
  return p.s
 }
 function tryMove(m,how){
@@ -1592,13 +2123,20 @@ function tryMove(m,how){
   else start()
   if(!st.g)return
  }
- if(st.g.mode==='bot'&&here().p.s!==st.g.me){st.pre=m;draw();return}
+ if(separateSide(st.g)&&here().p.s!==st.g.me){
+  if(pr.premove&&enqueue(here().p,st.g.me,st.pre,m))draw()
+  return
+ }
+ if(how!=='pre'&&st.pre.length)clearQueue()
  play(m,how)
 }
 function showMeter(value){
  $('#meter').hidden=st.view!=='analysis'
  $('#meter').classList.toggle('rev',st.flip)
- $('#meter div').style.height=density(value||0)+'%'
+ $('#meter div').style.height=density(value??0)+'%'
+ const label=$('#positionScore')
+ if(label)label.textContent=score(value)
+ $('#meter').title=score(value)
 }
 function recommendations(){
  if(st.view==='learn'&&st.hint&&!st.solved){
@@ -1609,7 +2147,7 @@ function recommendations(){
  const a=st.record?.review?.[st.cursor],r=st.calc?.lines||(!st.branch&&a?.lines)||[]
  return r.slice(0,Math.min(pr.pv,3)).map((t,i)=>[index(t.code.slice(0,2)),index(t.code.slice(2,4)),['#108c65','#b68124','#3788d0'][i]])
 }
-function draw(animate=false){
+function draw(animate=false,keepForm=false){
  $('#head').innerHTML=header(st.view,pr)
  const separate=['history','stats'].includes(st.view)
  stage.hidden=aside.hidden=separate;page.hidden=!separate
@@ -1623,16 +2161,17 @@ function draw(animate=false){
   const info=(c,below)=>player(g.mode==='bot'&&!g.me?{...g,me:1}:g,c,pr,st.h.slice(0,st.cursor+1),below,c===p.s,st.g&&!st.g.end&&st.cursor===endAt(),base?t?.[sideIndex(c)]??base*1000:null)
   $('#top').innerHTML=info(-s,false);$('#bottom').innerHTML=info(s,true)
  }else{
-  $('#top').innerHTML='<h2><span class="disc '+(p.s===-1?'black':'')+'"></span>'+(p.s===1?'Ход белых':'Ход чёрных')+'</h2><div class="row">'+tools()+'</div>'
+  $('#top').innerHTML='<h2><span class="disc '+(p.s===-1?'black':'')+'"></span>'+(p.s===1?'Ход белых':'Ход чёрных')+'</h2><div class="row">'+(st.view==='analysis'?'<b id="positionScore"></b>':'')+tools()+'</div>'
   $('#bottom').innerHTML='<small>'+(phase(p)==='-'?'Rechess':phase(p)==='both'?'Оба короля отсутствуют':'Посмертная фаза')+'</small>'+btn('rules','Правила игры','book','link')
  }
- renderBoard({p,flip:st.flip,editor,prefs:pr,side:inputSide(),last:editor?null:here().m,pre:st.pre,arrows:recommendations(),onMove:tryMove,onPromotion:pickPromotion,cancelPre:()=>{if(st.pre){st.pre=null;draw()}},onEdit:(i,v)=>{place(st.ed,i,v);draw()},moveEdit:(a,b)=>{const t=st.ed.p.b[a];place(st.ed,a,0);place(st.ed,b,t);draw()}},animate)
+ renderBoard({p,flip:st.flip,editor,prefs:pr,side:inputSide(),last:editor?null:here().m,pre:st.pre.slice(),signature:st.pre.map(m=>m.a+'-'+m.b).join(','),arrows:recommendations(),onMove:tryMove,onPromotion:pickPromotion,cancelPre,onEdit:(i,v)=>{place(st.ed,i,v);draw()},moveEdit:(a,b)=>{const t=st.ed.p.b[a];place(st.ed,a,0);place(st.ed,b,t);draw()}},animate)
  const rev=st.branch?null:st.record?.review
- showMeter(st.calc?.lines[0]?.score*p.s||rev?.[st.cursor]?.before||rev?.[st.cursor-1]?.after||0)
- drawPanel()
+ const best=st.calc?.lines[0]
+ showMeter(best?best.score*p.s:point(rev,st.cursor))
+ if(!keepForm)drawPanel()
 }
 function drawPanel(){
- aside.innerHTML=st.view==='editor'?editorPanel(st.ed,pr):st.view==='learn'?lessonView(st):st.view==='analysis'?panel(st,pr):st.g?gamePanel(st.g,st.h,st.cursor,st.busy):setup(cfg,pr,st.custom)
+ aside.innerHTML=st.view==='editor'?editorPanel(st.ed,pr):st.view==='learn'?lessonView(st):st.view==='analysis'?panel(st,pr):st.g?gamePanel(st.g,st.h,st.cursor,st.busy,!!link,st.pre):setup(cfg,pr,st.custom)
  const cur=$('.moves .current'),box=$('.moves')
  if(cur)box.scrollTop=cur.offsetTop-box.offsetTop-box.clientHeight/2+18
 }
@@ -1644,6 +2183,7 @@ async function drawRecords(){
 }
 function navigate(v){
  if(v===st.view)return
+ if(link&&st.g?.paired&&!st.g.end)return toast('Сначала завершите партию на двух устройствах.')
  if(v==='play'){
   if(st.g)return openGame(st.g)
   return newGame()
@@ -1681,7 +2221,7 @@ function goto(i){
  if(!['play','analysis'].includes(st.view)||i<0||i>endAt())return
  const seek=st.view==='analysis'&&st.progress===null&&(!st.record||!!st.branch)
  if(seek)stop()
- st.cursor=i;st.calc=null;st.pre=null;resetBoard();draw()
+ st.cursor=i;st.calc=null;clearQueue();resetBoard();draw()
  if(seek&&!here().end)evaluateNow()
 }
 function branch(m,how=true){
@@ -1693,30 +2233,41 @@ function branch(m,how=true){
 function showCalc(r){
  st.calc=r
  if($('#result'))$('#result').innerHTML=calcHTML(r,here().p,pr)
- showMeter((r.lines[0]?.score||0)*here().p.s);drawArrows(recommendations())
+ showMeter(r.lines[0]?r.lines[0].score*here().p.s:null);drawArrows(recommendations())
 }
 async function evaluateNow(){
  stop();if(here().end)return
  const id=job;st.busy=true;st.calc=null;drawPanel()
  try{
-  const r=await run(here().p,workerOpts(st.h.slice(0,st.cursor+1).map(x=>x.key)),v=>{if(id===job)showCalc(v)})
+  const opts=workerOpts(st.h.slice(0,st.cursor+1).map(x=>x.key),{pv:pr.pv})
+  if(st.infinite)Object.assign(opts,{depth:128,time:Infinity})
+  const r=await run(here().p,opts,v=>{if(id===job)showCalc(v)})
   if(id!==job||!r)return
   st.busy=false;showCalc(r);drawPanel()
  }catch(e){if(id===job){stop();draw();showError(e)}}
 }
 async function scan(){
  stop()
- const id=job,h=st.h,g=st.record,rev=[]
+ const id=job,h=st.h,g=st.record,samples=[]
+ let common=Infinity;st.infinite=false
  st.progress=0;st.busy=true;drawPanel()
  try{
   for(let i=1;i<h.length;i++){
    const p=h[i-1].p,keys=h.slice(0,i).map(x=>x.key)
-   const r=await run(p,workerOpts(keys,{time:Math.min(st.quick?180:30000,pr.time),depth:Math.min(st.quick?3:16,pr.depth),full:true}))
+   const row=[]
+   const r=await run(p,workerOpts(keys,{time:Math.min(st.quick?350:30000,pr.time),depth:Math.min(st.quick?4:16,pr.depth),full:true}),v=>{
+    if(id===job&&v.depth<=common)row[v.depth]=classify(p,h[i],v,h[i].end)
+   })
    if(!r||id!==job)return
-   rev.push(classify(p,h[i],r,h[i].end))
+   common=Math.min(common,r.depth)
+   if(!row[common])row[common]=classify(p,h[i],r,h[i].end)
+   samples.push(row)
    st.progress=i
    if($('#progress')){$('#progress').value=i;$('#progressLabel').textContent=`Разобрано ${i} из ${endAt()} ходов · ${metrics(r)}`}
   }
+  // Use one completed iteration for the entire graph. Before and after a
+  // move are exact alternatives of the same search, including zero scores.
+  const rev=samples.map(row=>row[common])
   g.review=rev;if(st.g?.id===g.id)st.g.review=rev
   st.busy=false;st.progress=null;st.calc=null;st.cursor=1;persist(g);draw()
  }catch(e){if(id===job){stop();draw();showError(e)}}
@@ -1739,15 +2290,28 @@ function critical(){
 function selectCustom(p){
  const f=fen(p);st.custom=f;cfg.initial=f;newGame()
 }
+function updateElo(el,commit=false){
+ const raw=el.valueAsNumber
+ if(!commit&&(!Number.isFinite(raw)||raw<400||raw>2800))return
+ const elo=Math.max(400,Math.min(2800,Math.round(Number.isFinite(raw)?raw:cfg.elo)))
+ cfg.elo=elo;cfg.level=nearestLevel(elo)
+ for(const input of document.querySelectorAll('[data-change="botElo"]'))if(commit||input!==el)input.value=elo
+ draw(false,true)
+}
+document.addEventListener('input',e=>{
+ if(e.target.dataset.change==='botElo')updateElo(e.target)
+})
 function change(el){
  const k=el.dataset.change
  if(!k)return
+ if(k==='botElo')return updateElo(el,true)
  let v=el.type==='checkbox'?el.checked:el.value
  if(el.type==='number'||el.type==='range')v=+el.value||0
  if(el.type==='number'){v=Math.min(+el.max,Math.max(+el.min,Math.round(v)));el.value=v}
  if(Object.hasOwn(pr,k)){
   pr[k]=typeof pr[k]==='number'?+v:v;savePrefs()
   if(k==='volume'||k==='sound')sound('move')
+  if(k==='premove'&&!v){clearQueue();resetBoard()}
   if(k==='auto'&&st.g?.mode==='local'&&v)orient()
   draw();return
  }
@@ -1800,29 +2364,45 @@ async function actions(op){
   else toast('Браузер не разрешает полноэкранный режим.')
   break
  case 'flip':st.flip=!st.flip;draw();break
- case 'promote':{const c=promotion;close();if(c&&here().p===c.p)tryMove(c.options.find(m=>m.p===i),c.how);break}
+ case 'promote':{const c=promotion;promotion=null;close();if(c&&here().p===c.p)tryMove(c.options.find(m=>m.p===i),c.how);break}
  case 'mode':cfg.mode=x;draw();break
  case 'side':cfg.me=i;orient();draw();break
- case 'level':cfg.level=i;draw();break
+ case 'level':cfg.level=i;cfg.elo=ratings[i];cfg.customBot=false;draw();break
+ case 'customBot':cfg.customBot=!cfg.customBot
+  if(!cfg.customBot)cfg.elo=ratings[cfg.level]
+  draw();break
  case 'start':start();break
+ case 'host':await connectPair(true);break
+ case 'join':await connectPair(false);break
+ case 'connectPair':await answerPair();break
+ case 'copyPair':{
+  const area=$('#pairCode')
+  area.select()
+  try{await navigator.clipboard.writeText(area.value)}catch{if(!document.execCommand('copy'))return toast('Скопируйте выделенный код.')}
+  $('[data-op="copyPair"]').textContent='Код скопирован';break
+ }
+ case 'oneBoard':openGame({...g,paired:false});break
+ case 'unqueue':cancelPre(i);break
  case 'new':newGame();break
  case 'useFen':{const p=parse($('#customFen').value);if(phase(p)==='both')throw Error('Нужен хотя бы один король');selectCustom(p);break}
  case 'goto':goto(i);break
- case 'resign':confirmAction('Сдать партию?',color(g.mode==='local'?here().p.s:g.me)+' признают поражение.','giveup','Сдаться');break
- case 'giveup':if(!expire())finish({w:g.mode==='local'?-here().p.s:-g.me,why:'resign'});break
+ case 'resign':confirmAction('Сдать партию?',color(separateSide(g)?g.me:here().p.s)+' признают поражение.','giveup','Сдаться');break
+ case 'giveup':if(!expire())finish({w:separateSide(g)?-g.me:-here().p.s,why:'resign'});break
  case 'draw':
   if(g.mode==='bot')return offerBotDraw()
+  if(g.paired){offered=true;link?.send({type:'offer',ply:g.steps.length});return toast('Ничья предложена.')}
   modal('Предложение ничьей','<div class="stack"><p>'+color(here().p.s)+' предлагают ничью. Передайте устройство сопернику.</p><div class="row equal">'+btn('ok','Отклонить')+btn('accept','Принять','','primary')+'</div></div>');break
  case 'accept':if(!expire())finish({w:0,why:'agreement'});break
  case 'rematch':openGame(fresh({...g,...g.clock,me:-g.me}));sound('start');break
  case 'review':openAnalysis(g);break
  case 'grades':modal('Качество ходов','<div class="stack">'+[1,-1].map(s=>'<h3>'+color(s)+'</h3>'+distribution(sideReviews(st.h,st.record.review,s))).join('')+btn('method','Методика','book')+'</div>');break
  case 'critical':critical();break
- case 'stop':stop();draw();break
+ case 'stop':st.infinite=false;stop();draw();break
  case 'return':revert();break
  case 'line':fromLine(x);break
  case 'scan':scan();break
- case 'eval':evaluateNow();break
+ case 'infinite':st.infinite=true;evaluateNow();break
+ case 'eval':st.infinite=false;evaluateNow();break
  case 'editHere':edit(here().p);break
  case 'brush':st.ed.brush=i;drawPanel();break
  case 'empty':st.ed=createEditor(parse('8/8/8/8/8/8/8/8 w'));draw();break
@@ -1878,15 +2458,17 @@ document.addEventListener('change',async e=>{
   change(e.target)
  }catch(err){showError(err)}
 })
-dialog.addEventListener('cancel',()=>{promotion=null})
+dialog.addEventListener('cancel',()=>{close();cancelPre()})
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}})
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&st.pre.length)cancelPre()
  if(dialog.open||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return
  if(e.key==='Escape')cancel()
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();goto(st.cursor+(e.key==='ArrowLeft'?-1:1))}
  if(e.code==='KeyF'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!page.hidden)actions('flip')
 })
 addEventListener('pagehide',()=>{
+ dropLink();closePair()
  if(st.view==='play'&&st.g&&!st.g.end){syncClock(true);persist(st.g)}
  stop()
 })

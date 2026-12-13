@@ -12,7 +12,9 @@ Rechess — альтернативная разновидность шахмат
 
 ## Возможности
 
-- Игра против компьютера или вдвоём на одном устройстве.
+- Пять ботов с примерным рейтингом Elo и свой бот от 400 до 2800. Рейтинг рассчитан по партиям между ботами.
+- Игра вдвоём за одной доской или на двух устройствах в локальной сети по приглашению.
+- Очередь премувов против бота и при игре на двух устройствах.
 - Взятие короля и посмертный ход вместо привычных правил мата.
 - Возможность превращения пешки в короля по правилам Rechess.
 - Анализ партий, собственный движок и Web Workers.
@@ -23,9 +25,16 @@ Rechess — альтернативная разновидность шахмат
 
 Ссылка на сайт ведёт к актуальной опубликованной версии. Чтобы сыграть в конкретную версию, скачайте соответствующий HTML-файл из раздела Releases.
 
-## Состояние исходного кода
+## Сборка и проверка
 
-Первоначально в репозиторий загружена сохранённая версия `Rechess.html` от 13 декабря 2026 года, 01:06 по Киеву (12 декабря, 23:06 UTC), с добавленным уведомлением об авторстве. Её соответствие текущей версии на ChatGPT Sites не проверялось. Наличие всех отдельных файлов развёртывания и тестов в репозитории не подтверждено.
+В корне репозитория лежит готовый `index.html`. В каталоге [dist](dist) находятся исходные модули игры. Для сборки установите Node.js 22 или новее. Отдельные пакеты не нужны.
+
+- `node offline.mjs index.html` собирает автономную версию.
+- `node serve.mjs` запускает сайт на http://127.0.0.1:4173/.
+- `node --test tests/rules.mjs tests/engine.mjs tests/board.mjs tests/premoves.mjs tests/peer.mjs tests/elo.mjs` проверяет игру и движок.
+- `node tests/score.mjs` проверяет оценки на 24 позициях, а `node tests/score.mjs openings` проверяет три дебютные позиции на глубине 8.
+
+Перед переходом с сайта на локальный файл экспортируйте партии из «Истории». Браузер хранит записи для каждого адреса отдельно.
 
 ## Участники разработки
 
@@ -48,20 +57,29 @@ An alternative chess variant featuring king capture, posthumous moves, promotion
 
 ## Features
 
-- Play against the computer or locally with another player on the same device.
+- Five bots with estimated Elo ratings and a custom bot from 400 to 2800. Ratings are relative to other bots.
+- Play on a shared board or connect two devices on a local network by invitation.
+- Queue premoves against a bot or in a two-device game.
 - King capture and posthumous moves replace conventional checkmate rules.
 - Pawns can promote to a king under the variant's rules.
 - Local game analysis, custom engine and Web Workers.
 
 ## Run locally
 
-Open `index.html` in a modern browser. The imported HTML includes the game's JavaScript and styles. Browser storage and other browser features may behave differently when opened directly; a local HTTP server can be used if needed.
+Open `index.html` in a modern browser. The standalone HTML includes the game's JavaScript and styles. Browser storage and other browser features may behave differently when opened directly; a local HTTP server can be used if needed.
 
 The website provides the latest published version. To play a specific version, download its HTML file from Releases.
 
-## Source status
+## Build and test
 
-The initial import is the archived `Rechess.html` snapshot saved on December 12, 2026 (23:06 UTC), with an added attribution notice. It has not been compared against the current deployment on ChatGPT Sites. This repository does not yet establish that every deployment file or separate test file is present.
+The standalone `index.html` in the repository root is built from the modules in [dist](dist). Use Node.js 22 or later. No additional packages are needed.
+
+- Run `node offline.mjs index.html` to rebuild the offline game.
+- Run `node serve.mjs` to serve the web version at http://127.0.0.1:4173/.
+- Run `node --test tests/rules.mjs tests/engine.mjs tests/board.mjs tests/premoves.mjs tests/peer.mjs tests/elo.mjs` for the game and engine tests.
+- Run `node tests/score.mjs` for 24 positions or `node tests/score.mjs openings` for the depth-8 opening checks.
+
+Export your history before switching between the site and an offline file. Browsers store games separately for each location.
 
 ## Development credits
 
