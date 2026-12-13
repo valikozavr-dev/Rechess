@@ -1,0 +1,26 @@
+name: Publish Rechess 1.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.1.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'valikozavr-dev/Rechess' && github.event.before == 'dfaa3a3a4852d65294b8585363fa1fdc69193014'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the pinned build and publish v1.1
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: valikozavr-dev/Rechess
+          REVISION: 'dfaa3a3a4852d65294b8585363fa1fdc69193014'
+        run: |
+          set -euo pipefail
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/index.html?ref=$REVISION" > index.html
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/releases/v1.1.md?ref=$REVISION" > notes.md
+          echo '614a4017a3879078836a5df92c8b8f4afdc745782b8d717f5a96ed4ef6c69485  index.html' | sha256sum -c -
+          echo 'e6a30171c9ba9b38ca4f2ef7d5e09e609d5fc20223b80ee2d662078001fcc1b6  notes.md' | sha256sum -c -
+          gh release create v1.1 --target "$REVISION" --title 'Rechess 1.1' --notes-file notes.md index.html
